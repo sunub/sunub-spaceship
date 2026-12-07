@@ -1,5 +1,6 @@
 import { ContainerModule } from "inversify"
 import { Camera } from "@/Camera"
+import type { ICameraService } from "@/Camera/instances/ICameraService"
 import { CSSRenderer } from "@/core/CSSRenderer"
 import { Game } from "@/core/Game"
 import { Lighting } from "@/core/Lighting"
@@ -8,6 +9,7 @@ import { Rendering } from "@/core/Rendering"
 import { Scene } from "@/core/Scene"
 import { Audio } from "@/Environment/Audio"
 import { GameLoop } from "@/Services/GameLoop"
+import type { IPhysicsEngine } from "@/Services/IPhysicsEngine"
 import { Entry } from "../Entry/Entry"
 import { EventBus } from "../EventBus/EventBus"
 import { GameBootstrapper } from "../GameBootstrapper"
@@ -23,8 +25,10 @@ export const CoreModule = new ContainerModule(({ bind }) => {
     bind<Lighting>(GAME_CONTEXT.CORE.Lighting).to(Lighting).inSingletonScope()
     bind<Game>(GAME_CONTEXT.CORE.Game).to(Game).inSingletonScope()
     bind<Scene>(GAME_CONTEXT.CORE.Scene).to(Scene).inSingletonScope()
-    bind<Camera>(GAME_CONTEXT.CORE.Camera).to(Camera).inSingletonScope()
-    bind<Physics>(GAME_CONTEXT.CORE.Physics).to(Physics).inSingletonScope()
+    bind<ICameraService>(GAME_CONTEXT.CORE.Camera).to(Camera).inSingletonScope()
+    bind<IPhysicsEngine>(GAME_CONTEXT.CORE.Physics)
+        .to(Physics)
+        .inSingletonScope()
     bind<Rendering>(GAME_CONTEXT.CORE.Rendering)
         .to(Rendering)
         .inSingletonScope()

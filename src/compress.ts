@@ -58,7 +58,7 @@ async function printCompressionStats(originalPath: string, newPath: string) {
 
         console.log(`\nProcessing Model: ${path.basename(inputFile)}`)
 
-        const ktx2Command = spawn("gltf-transform", [
+        const gltfCommand = spawn("gltf-transform", [
             "etc1s",
             inputFile,
             tempFile,
@@ -67,7 +67,7 @@ async function printCompressionStats(originalPath: string, newPath: string) {
         ])
 
         await new Promise<void>((resolve) => {
-            ktx2Command.on("close", async (code) => {
+            gltfCommand.on("close", async (code) => {
                 if (code !== 0) {
                     console.error(`  ❌ Step 1 Failed`)
                     resolve()

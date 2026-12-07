@@ -5,6 +5,7 @@ import { GAME_CONTEXT } from "@/core/DI/DITypes"
 import type { EventBus } from "@/core/EventBus/EventBus"
 import { GameEvents } from "@/core/EventBus/EventBusType"
 import type { ProjectOutpost } from "../Models/ProjectOutpost"
+import type { IProjectManager } from "@/Services/IProjectManager"
 
 export interface ProjectData {
     id: string
@@ -17,7 +18,7 @@ export interface ProjectData {
 }
 
 @injectable()
-export class ProjectManager {
+export class ProjectManager implements IProjectManager {
     public outposts: ProjectOutpost[] = []
     private lastInteractionTime: number = 0
     private readonly INTERACTION_COOLDOWN: number = 500

@@ -1,5 +1,5 @@
 import { BoxGeometry, Group, Matrix4, Mesh, Vector3 } from "three/webgpu"
-import type { Camera } from "@/Camera/instances/Camera"
+import type { ICameraRenderable } from "@/Camera/instances/ICameraService"
 import { TweakPane } from "@/Debug/TweakPane"
 import type Time from "@/utils/Time"
 import { EngineFlameMaterial } from "./Shader/EngineFlameMaterial"
@@ -10,7 +10,7 @@ export class EngineFlame {
     private material: EngineFlameMaterial | null = null
 
     private time: Time | null = null
-    private camera: Camera | null = null
+    private camera: ICameraRenderable | null = null
     private readonly tempCameraWorldPos = new Vector3()
     private readonly tempWorldToLocal = new Matrix4()
 
@@ -21,7 +21,7 @@ export class EngineFlame {
 
     // Initialize without GameContext. Pass dependencies directly.
     // Conforms to loose interpretation of IGameObject or stand-alone usage.
-    async initialize(time: Time, camera: Camera): Promise<void> {
+    async initialize(time: Time, camera: ICameraRenderable): Promise<void> {
         this.time = time
         this.camera = camera
 
@@ -158,7 +158,12 @@ export class EngineFlame {
     }
 
     public update(_deltaTime: number): void {
-        if (this.time && this.material && this.camera && this.camera.instance) {
+        if (
+            this.time &&
+            this.material &&
+            this.camera &&
+            this.camera.getInstance()
+        ) {
             const elapsedTime = this.time.elapsed * 0.001
 
             this.material.uTime.value = elapsedTime
@@ -166,7 +171,8 @@ export class EngineFlame {
             if (this.mesh) {
                 this.mesh.updateWorldMatrix(true, false)
 
-                this.tempCameraWorldPos.copy(this.camera.instance.position)
+                const camera = this.camera.getInstance()
+                this.tempCameraWorldPos.copy(camera.position)
                 this.tempWorldToLocal.copy(this.mesh.matrixWorld).invert()
                 this.tempCameraWorldPos.applyMatrix4(this.tempWorldToLocal)
 

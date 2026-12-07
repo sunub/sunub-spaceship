@@ -1,7 +1,11 @@
 import { injectable } from "inversify"
 
+export interface IDOMService {
+    get canvas(): HTMLCanvasElement
+}
+
 @injectable()
-export class DOMManager {
+export class DOMManager implements IDOMService {
     public domElement!: HTMLDivElement
     public canvasElement!: HTMLCanvasElement
 

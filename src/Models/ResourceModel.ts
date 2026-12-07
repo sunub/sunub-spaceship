@@ -1,7 +1,7 @@
 import type { RigidBody } from "@dimforge/rapier3d-compat"
 import { Box3, Mesh, Object3D, type Texture, Vector3 } from "three/webgpu"
 import type { IGameObject } from "../Services/IGameObject"
-import type { IResourceService } from "../Services/IResouceService"
+import { type IResourceService, isGltfModel } from "../Services/IResouceService"
 import type { ISceneManager } from "../Services/ISceneManager"
 
 export abstract class ResourceModel implements IGameObject {
@@ -64,7 +64,7 @@ export abstract class ResourceModel implements IGameObject {
         }
 
         let actualModel: Object3D
-        if (modelScene.scene && modelScene.scene instanceof Object3D) {
+        if (isGltfModel(modelScene)) {
             actualModel = modelScene.scene
         } else if (modelScene instanceof Object3D) {
             actualModel = modelScene
