@@ -1,6 +1,6 @@
 import { inject, injectable } from "inversify"
 import { type Object3D, Vector3 } from "three/webgpu"
-import type { Camera } from "@/Camera/instances/Camera"
+import type { ICameraControllable } from "@/Camera/instances/ICameraService"
 import { GAME_CONTEXT } from "@/core/DI/DITypes"
 import type { EventBus } from "@/core/EventBus/EventBus"
 import { GameEvents } from "@/core/EventBus/EventBusType"
@@ -12,7 +12,8 @@ export class SpaceShipCameraController {
     private _lerpSpeed: number = 0.12
 
     constructor(
-        @inject(GAME_CONTEXT.CORE.Camera) private readonly camera: Camera,
+        @inject(GAME_CONTEXT.CORE.Camera)
+        private readonly camera: ICameraControllable,
         @inject(GAME_CONTEXT.CORE.EventBus) private readonly eventBus: EventBus,
     ) {
         this._setupListeners()
@@ -39,17 +40,12 @@ export class SpaceShipCameraController {
     public ensureFollowMode(): void {
         if (!this._target) return
 
-        if (this.camera.mode !== "follow") {
-            this.camera.setFollowTargetObject(
+        if (this.camera.getCameraMode() !== "follow") {
+            this.camera.setFollowMode(
                 this._target,
                 this._offset,
                 this._lerpSpeed,
             )
-            this.camera.mode = "follow"
-
-            if (this.camera.orbitControls) {
-                this.camera.orbitControls.enabled = false
-            }
         }
 
         this.camera.stopManualControl()
@@ -62,12 +58,8 @@ export class SpaceShipCameraController {
     ): Promise<void> {
         this.setTarget(target, offset)
         const targetPos = target.getWorldPosition(new Vector3())
+        this.camera.setFollowMode(target, offset, this._lerpSpeed)
 
-        if (this.camera.orbitControls) {
-            this.camera.orbitControls.enabled = false
-        }
-
-        this.camera.setFollowTargetObject(target, offset, this._lerpSpeed)
         await this.camera.transitionTo("follow", offset, targetPos, duration)
     }
 }

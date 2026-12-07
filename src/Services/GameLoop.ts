@@ -1,16 +1,16 @@
 import { inject, injectable } from "inversify"
-import type { Camera } from "@/Camera"
+import type { ICameraService } from "@/Camera/instances/ICameraService"
 import type { CSSRenderer } from "@/core/CSSRenderer"
 import { GAME_CONTEXT } from "@/core/DI/DITypes"
 import type { Entry } from "@/core/Entry"
 import type { EventBus } from "@/core/EventBus/EventBus"
 import { GameEvents } from "@/core/EventBus/EventBusType"
 import type { Lighting } from "@/core/Lighting"
-import type { Physics } from "@/core/Physics"
 import type { Rendering } from "@/core/Rendering"
 import type { Scene } from "@/core/Scene"
-import type { ProjectManager } from "@/Manager/ProjectManager"
-import type { WorldManager } from "@/Manager/WorldManager"
+import type { IPhysicsEngine } from "@/Services/IPhysicsEngine"
+import type { IProjectManager } from "@/Services/IProjectManager"
+import type { IWorldManager } from "@/Services/IWorldManager"
 import type { TerrainVisibilityArea } from "@/Services/TerrainVisibilityArea"
 import type Time from "@/utils/Time"
 import type {
@@ -29,17 +29,19 @@ export class GameLoop {
     private readonly phases: ReadonlyArray<GameLoopPhaseDefinition>
 
     constructor(
-        @inject(GAME_CONTEXT.UTILITY.Time) private time: Time,
-        @inject(GAME_CONTEXT.CORE.Physics) private physics: Physics,
-        @inject(GAME_CONTEXT.CORE.Rendering) private rendering: Rendering,
         @inject(GAME_CONTEXT.MANAGER.WorldManager)
-        private worldManager: WorldManager,
+        private worldManager: IWorldManager,
         @inject(GAME_CONTEXT.MANAGER.ProjectManager)
-        private projectManager: ProjectManager,
+        private projectManager: IProjectManager,
+        @inject(GAME_CONTEXT.CORE.Camera) private camera: ICameraService,
+
+        @inject(GAME_CONTEXT.UTILITY.Time) private time: Time,
+        @inject(GAME_CONTEXT.CORE.Physics) private physics: IPhysicsEngine,
+        @inject(GAME_CONTEXT.CORE.Rendering) private rendering: Rendering,
+
         @inject(GAME_CONTEXT.CORE.Lighting) private lighting: Lighting,
         @inject(GAME_CONTEXT.CORE.CSSRenderer) private cssRenderer: CSSRenderer,
         @inject(GAME_CONTEXT.CORE.Scene) private scene: Scene,
-        @inject(GAME_CONTEXT.CORE.Camera) private camera: Camera,
         @inject(GAME_CONTEXT.CORE.Entry) private entry: Entry,
         @inject(GAME_CONTEXT.CORE.EventBus) private eventBus: EventBus,
         @inject(GAME_CONTEXT.SERVICE.TerrainVisibilityArea)
@@ -65,7 +67,11 @@ export class GameLoop {
     }
 
     public setMode(mode: GameLoopMode) {
+        if (this.mode === mode) {
+            return
+        }
         this.mode = mode
+        this.resetTime()
     }
 
     public stop() {
@@ -108,10 +114,9 @@ export class GameLoop {
 
     private createPhaseContext(): GameLoopPhaseContext {
         return {
-            // Delta limiting (Max 20FPS)
             deltaTime: Math.min(this.time.delta * 0.001, 0.05),
             isFullMode: this.mode === "full",
-            isTransitioning: this.camera.isTransitioning,
+            isTransitioning: this.camera.getIsTransitioning(),
             entryDisposed: this.entryDisposed,
         }
     }
@@ -181,6 +186,7 @@ export class GameLoop {
             },
             {
                 name: "render",
+                shouldRun: () => !this.rendering.isRenderInFlight(),
                 run: () => {
                     this.rendering.update()
                 },
@@ -190,10 +196,15 @@ export class GameLoop {
                 shouldRun: ({ isFullMode }) =>
                     isFullMode &&
                     Boolean(
-                        this.cssRenderer && this.scene && this.camera.instance,
+                        this.cssRenderer &&
+                            this.scene &&
+                            this.camera.getInstance(),
                     ),
                 run: () => {
-                    this.cssRenderer.render(this.scene, this.camera.instance)
+                    this.cssRenderer.render(
+                        this.scene,
+                        this.camera.getInstance(),
+                    )
                 },
             },
         ]

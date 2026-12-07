@@ -14,8 +14,8 @@ import {
     Spherical,
     Vector3,
 } from "three/webgpu"
+import type { ICameraControllable } from "@/Camera/instances/ICameraService"
 import { GAME_CONTEXT } from "@/core/DI/DITypes"
-import type { Camera } from "../Camera"
 import { TweakPane } from "../Debug/TweakPane"
 import type { Scene } from "./Scene"
 
@@ -92,7 +92,7 @@ export class Lighting {
 
     constructor(
         @inject(GAME_CONTEXT.CORE.Scene) private scene: Scene,
-        @inject(GAME_CONTEXT.CORE.Camera) private camera: Camera,
+        @inject(GAME_CONTEXT.CORE.Camera) private camera: ICameraControllable,
     ) {}
 
     public initialize() {

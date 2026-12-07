@@ -1,6 +1,5 @@
-import { Vector3 } from "three/webgpu"
 import type { FolderApi } from "tweakpane"
-import type { Camera } from "../instances/Camera"
+import type { ICameraService } from "../instances/ICameraService"
 import type { CameraConfig } from "../types"
 
 /**
@@ -9,7 +8,7 @@ import type { CameraConfig } from "../types"
  */
 export class CameraTargetDebugModule {
     constructor(
-        private camera: Camera,
+        private camera: ICameraService,
         private cameraParams: CameraConfig,
     ) {}
 
@@ -23,19 +22,12 @@ export class CameraTargetDebugModule {
         })
 
         const updateTarget = () => {
-            console.log(this.camera.mode)
-            this.camera.mode = "orbit"
-            const newTarget = new Vector3(
+            this.camera.setDebugMode("orbit")
+            this.camera.setDebugTarget(
                 this.cameraParams.targetX,
                 this.cameraParams.targetY,
                 this.cameraParams.targetZ,
             )
-            if (this.camera.orbitControls) {
-                this.camera.orbitControls.target.copy(newTarget)
-                this.camera.orbitControls.update()
-            }
-
-            this.camera.instance.lookAt(newTarget)
         }
 
         targetFolder
@@ -63,8 +55,12 @@ export class CameraTargetDebugModule {
             })
             .on("change", updateTarget)
 
+        const debugState = {
+            mode: this.camera.getCameraMode(),
+        }
+
         targetFolder
-            .addBinding(this.camera, "mode", {
+            .addBinding(debugState, "mode", {
                 options: {
                     Follow: "follow",
                     Orbit: "orbit",
@@ -72,7 +68,7 @@ export class CameraTargetDebugModule {
                 },
             })
             .on("change", (ev) => {
-                this.camera.mode = ev.value
+                this.camera.setDebugMode(ev.value)
             })
 
         // targetFolder.addBlade({

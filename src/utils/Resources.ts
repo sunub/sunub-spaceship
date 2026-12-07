@@ -4,7 +4,13 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js"
 import {
+    type CompressedTexture,
     CubeTextureLoader,
+    DataTexture,
+    type PixelFormatGPU,
+    RGB_BPTC_UNSIGNED_Format,
+    RGBAFormat,
+    type Texture,
     TextureLoader,
     type WebGPURenderer,
 } from "three/webgpu"
@@ -45,7 +51,7 @@ export type LoadProgressCallback = (
 
 type ResourceYieldMode = "microtask" | "animationFrame" | "macrotask"
 
-type LoadOptions = {
+export type LoadOptions = {
     concurrency?: number
     resourcePhase?: string
     resourcePriority?: (source: Source, index: number) => number
@@ -58,6 +64,8 @@ export class Resources implements IResourceService {
     private loaders = new Map<string, any>()
     public items: Record<string, any> = {}
     private static ktx2Loader: KTX2Loader | null = null
+    private static ktx2SupportDetected = false
+    private static ktx2Renderer: WebGPURenderer | undefined = undefined
 
     constructor(
         @inject(GAME_CONTEXT.CORE.Rendering) private rendering: Rendering,
@@ -224,7 +232,7 @@ export class Resources implements IResourceService {
                 typeof window !== "undefined"
                     ? (window as any).scheduler
                     : (globalThis as any).scheduler
-            if (globalScheduler && globalScheduler.yield) {
+            if (globalScheduler?.yield) {
                 return globalScheduler.yield()
             }
             return new Promise((resolve) => setTimeout(resolve, 0))
@@ -356,8 +364,8 @@ export class Resources implements IResourceService {
 
     private getSharedKTX2Loader(renderer?: WebGPURenderer) {
         if (!Resources.ktx2Loader) {
-            Resources.ktx2Loader = new KTX2Loader()
-            Resources.ktx2Loader.setTranscoderPath("/basis/")
+            const ktx2Loader = new KTX2Loader()
+            ktx2Loader.setTranscoderPath("/basis/")
             const hardwareConcurrency =
                 typeof navigator === "undefined"
                     ? 4
@@ -366,12 +374,109 @@ export class Resources implements IResourceService {
                 1,
                 Math.min(4, Math.ceil(hardwareConcurrency / 2)),
             )
-            ;(Resources.ktx2Loader as KTX2Loader).setWorkerLimit?.(workerLimit)
-            if (renderer) {
-                Resources.ktx2Loader.detectSupport(renderer)
+            ktx2Loader.setWorkerLimit?.(workerLimit)
+
+            const originalParse = ktx2Loader.parse.bind(ktx2Loader)
+            ktx2Loader.parse = (buffer, onLoad, onError) => {
+                return originalParse(
+                    buffer,
+                    onLoad
+                        ? (texture) => {
+                              onLoad(
+                                  this.normalizeKTX2Texture(
+                                      texture,
+                                      Resources.ktx2Renderer,
+                                  ) as CompressedTexture,
+                              )
+                          }
+                        : undefined,
+                    onError,
+                )
+            }
+
+            Resources.ktx2Loader = ktx2Loader
+        }
+
+        if (renderer && !Resources.ktx2SupportDetected) {
+            Resources.ktx2Renderer = renderer
+            Resources.ktx2Loader.detectSupport(renderer)
+            Resources.ktx2SupportDetected = true
+
+            const backend = renderer.backend as
+                | { isWebGLBackend?: boolean }
+                | undefined
+
+            // three@0.182 WebGLBackend's WebGLUtils.convert() only maps RGBA_BPTC_Format (BC7),
+            // not RGB_BPTC_UNSIGNED_Format (BC6H / 36495). Disable BPTC on the WebGL fallback
+            // so UASTC HDR transcodes to RGBA_HALF (normalized to DataTexture below) instead of 36495.
+            if (
+                backend?.isWebGLBackend === true &&
+                Resources.ktx2Loader.workerConfig
+            ) {
+                Resources.ktx2Loader.workerConfig.bptcSupported = false
+            }
+
+            // Warm up basis_transcoder.wasm in parallel with the initial asset fetches
+            Resources.ktx2Loader.init().catch(() => {})
+        }
+
+        return Resources.ktx2Loader
+    }
+
+    private normalizeKTX2Texture(
+        texture: CompressedTexture,
+        renderer?: WebGPURenderer,
+    ): Texture {
+        const backend = renderer?.backend as
+            | { isWebGPUBackend?: boolean }
+            | undefined
+
+        // three@0.182 WebGPUTextureUtils.getFormat() omits RGB_BPTC_UNSIGNED_Format (36495),
+        // even though WebGPUTextureUtils._getBlockData() already supports "bc6h-rgb-ufloat"
+        // and createTexture() honors texture.internalFormat before calling getFormat().
+        if (
+            backend?.isWebGPUBackend === true &&
+            texture.format === RGB_BPTC_UNSIGNED_Format
+        ) {
+            texture.internalFormat =
+                "bc6h-rgb-ufloat" as unknown as PixelFormatGPU
+            return texture
+        }
+
+        // KTX2Loader wraps uncompressed RGBA_HALF / RGBA32 fallbacks in a CompressedTexture,
+        // which fails WebGPUTextureUtils._copyCompressedBufferToTexture() (no block data for RGBA)
+        // and WebGLBackend compressedTexSubImage2D(). Convert 2D uncompressed fallbacks to DataTexture.
+        const isUncompressed2DFallback =
+            texture.isCompressedTexture === true &&
+            !(texture as any).isCompressedArrayTexture &&
+            !(texture as any).isCompressedCubeTexture &&
+            (texture.format as number) === RGBAFormat
+
+        if (isUncompressed2DFallback) {
+            const baseMip = texture.mipmaps?.[0]
+            if (baseMip?.data) {
+                const dataTexture = new DataTexture(
+                    baseMip.data,
+                    baseMip.width,
+                    baseMip.height,
+                    RGBAFormat,
+                    texture.type,
+                )
+                dataTexture.mipmaps = texture.mipmaps
+                dataTexture.minFilter = texture.minFilter
+                dataTexture.magFilter = texture.magFilter
+                dataTexture.generateMipmaps = false
+                dataTexture.colorSpace = texture.colorSpace
+                dataTexture.premultiplyAlpha = texture.premultiplyAlpha
+                dataTexture.flipY = texture.flipY
+                dataTexture.wrapS = texture.wrapS
+                dataTexture.wrapT = texture.wrapT
+                dataTexture.needsUpdate = true
+                return dataTexture
             }
         }
-        return Resources.ktx2Loader
+
+        return texture
     }
 
     private getLoader(type: LoaderType, renderer?: WebGPURenderer) {
@@ -384,6 +489,7 @@ export class Resources implements IResourceService {
                 const gltfLoader = new GLTFLoader()
                 const dracoLoader = new DRACOLoader()
                 dracoLoader.setDecoderPath("/draco/")
+                dracoLoader.preload()
                 gltfLoader.setDRACOLoader(dracoLoader)
 
                 const ktx2Loader = this.getSharedKTX2Loader(renderer)

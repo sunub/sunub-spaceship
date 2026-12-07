@@ -1,5 +1,5 @@
 import { type Object3D, Vector3 } from "three/webgpu"
-import type { Camera } from "@/Camera/instances/Camera"
+import type { ICameraRenderable } from "@/Camera/instances/ICameraService"
 import type Time from "@/utils/Time"
 import { EngineFlame } from "../../EngineFlame"
 
@@ -13,7 +13,7 @@ export class EngineFlameFX {
 
     constructor(
         private readonly time: Time,
-        private readonly camera: Camera,
+        private readonly camera: ICameraRenderable,
     ) {}
 
     public async initialize(visualPivot: Object3D): Promise<void> {

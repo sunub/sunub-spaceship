@@ -1,11 +1,7 @@
-import {
-    ColliderDesc,
-    type RigidBody,
-    RigidBodyDesc,
-} from "@dimforge/rapier3d-compat"
+import type { RigidBody } from "@dimforge/rapier3d-compat"
 import { gsap } from "gsap"
 import { inject, injectable } from "inversify"
-import { color, float, texture, uniform } from "three/tsl"
+import { texture, uniform } from "three/tsl"
 import {
     Box3,
     ClampToEdgeWrapping,
@@ -21,7 +17,7 @@ import {
     Vector2,
     Vector3,
 } from "three/webgpu"
-import type { Camera } from "@/Camera/instances/Camera"
+import type { ICameraRenderable } from "@/Camera/instances/ICameraService"
 import { FlightController } from "@/Controllers/FlightController"
 import type { SpaceShipAnimator } from "@/Controllers/SpaceShipAnimator"
 import type { SpaceShipAudioController } from "@/Controllers/SpaceShipAudioController"
@@ -90,7 +86,8 @@ export class SpaceShip extends ResourceModel {
         @inject(GAME_CONTEXT.MODEL.CollisionSensor)
         private readonly sensor: CollisionSensor,
         @inject(GAME_CONTEXT.UTILITY.Time) private readonly time: Time,
-        @inject(GAME_CONTEXT.CORE.Camera) private readonly camera: Camera,
+        @inject(GAME_CONTEXT.CORE.Camera)
+        private readonly camera: ICameraRenderable,
         @inject(GAME_CONTEXT.CORE.EventBus)
         protected readonly eventBus: EventBus,
         @inject(GAME_CONTEXT.CONTROLLER.SpaceShipCameraController)
@@ -160,12 +157,9 @@ export class SpaceShip extends ResourceModel {
                 const originalMaterial = child.material as MeshStandardMaterial
                 const leftDirectionLight = "spaceship_right_movement_light"
                 const rightDirectionLight = "spaceship_left_movement_light"
-                const materialToApply =
-                    this.getOptimizedMaterial(originalMaterial)
                 const isEmissiveSurface =
                     this.isEmissiveSurface(originalMaterial)
 
-                child.material = materialToApply
                 child.castShadow = !isEmissiveSurface
                 child.receiveShadow = false
 
@@ -174,9 +168,9 @@ export class SpaceShip extends ResourceModel {
 
                     const baseColor =
                         originalMaterial.emissive.getHex() !== 0
-                            ? originalMaterial.emissive
+                            ? originalMaterial.emissive.clone()
                             : new Color(0x00ff00)
-                    const emissionNode = color(baseColor).mul(
+                    const emissionNode = uniform(baseColor).mul(
                         this.leftLightIntensity,
                     )
 
@@ -196,9 +190,9 @@ export class SpaceShip extends ResourceModel {
 
                     const baseColor =
                         originalMaterial.emissive.getHex() !== 0
-                            ? originalMaterial.emissive
+                            ? originalMaterial.emissive.clone()
                             : new Color(0x00ff00)
-                    const emissionNode = color(baseColor).mul(
+                    const emissionNode = uniform(baseColor).mul(
                         this.rightLightIntensity,
                     )
 
@@ -213,6 +207,8 @@ export class SpaceShip extends ResourceModel {
                         reorientDoubleSidedNormals: false,
                         emissionNode: emissionNode,
                     })
+                } else {
+                    child.material = this.getOptimizedMaterial(originalMaterial)
                 }
             }
         })
@@ -264,15 +260,15 @@ export class SpaceShip extends ResourceModel {
             this.optimizeTextureForMobile(material.map)
             const colorNode = texture(material.map)
             materialParams.colorNode = material.color
-                ? colorNode.mul(color(material.color))
+                ? colorNode.mul(uniform(material.color.clone()))
                 : colorNode
         } else if (material.color) {
-            materialParams.colorNode = color(material.color)
+            materialParams.colorNode = uniform(material.color.clone())
         }
 
         if (material.transparent || material.opacity < 1) {
             materialParams.transparent = true
-            materialParams.alphaNode = float(material.opacity)
+            materialParams.alphaNode = uniform(material.opacity)
             materialParams.depthWrite = false
         }
 
@@ -300,12 +296,16 @@ export class SpaceShip extends ResourceModel {
             let emissionNode: any = texture(material.emissiveMap)
 
             if (hasEmissiveColor) {
-                emissionNode = emissionNode.mul(color(material.emissive))
-            }
-
-            if (material.emissiveIntensity !== 1) {
                 emissionNode = emissionNode.mul(
-                    float(material.emissiveIntensity),
+                    uniform(
+                        material.emissive
+                            .clone()
+                            .multiplyScalar(material.emissiveIntensity),
+                    ),
+                )
+            } else if (material.emissiveIntensity !== 1) {
+                emissionNode = emissionNode.mul(
+                    uniform(material.emissiveIntensity),
                 )
             }
 
@@ -316,7 +316,9 @@ export class SpaceShip extends ResourceModel {
             return null
         }
 
-        return color(material.emissive).mul(float(material.emissiveIntensity))
+        return uniform(material.emissive.clone()).mul(
+            uniform(material.emissiveIntensity),
+        )
     }
 
     private optimizeTextureForMobile(textureMap: Texture): void {
@@ -351,6 +353,8 @@ export class SpaceShip extends ResourceModel {
         if (!this.shipPivot || !this.mesh) {
             return
         }
+
+        const { ColliderDesc, RigidBodyDesc } = this.physicsService.rapier
 
         const rigidBodyDesc = RigidBodyDesc.dynamic()
             .setTranslation(this.position.x, this.position.y, this.position.z)

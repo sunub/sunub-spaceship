@@ -42,7 +42,6 @@ progress::-webkit-progress-bar {
 
 progress::-webkit-progress-value {
     background: var(--_progress);
-    transition: inline-size 0.25s ease-out;
     filter: drop-shadow(0 0 4px rgba(99, 102, 241, 0.6));
 }
 

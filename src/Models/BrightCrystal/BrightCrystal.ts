@@ -1,4 +1,3 @@
-import { ColliderDesc, RigidBodyDesc } from "@dimforge/rapier3d-compat"
 import { inject, injectable } from "inversify"
 import {
     type BufferGeometry,
@@ -72,20 +71,21 @@ export class BrightCrystal extends ResourceModel {
             return
         }
 
+        const sharedCrystalMat = new CrystalMaterial({
+            color: 0x7641ed, // 베이스
+            coreColor: 0xb9abff, // 에너지
+            rimColor: 0xffffff, // 가장자리
+            noiseScale: 1.5,
+            flowSpeed: 0.5, // 에너지가 흐르는 속도
+        })
+
         instancesMap.forEach((data, _) => {
             const { geometry, matrices } = data
-            const crystalMat = new CrystalMaterial({
-                color: 0x7641ed, // 베이스
-                coreColor: 0xb9abff, // 에너지
-                rimColor: 0xffffff, // 가장자리
-                noiseScale: 1.5,
-                flowSpeed: 0.5, // 에너지가 흐르는 속도
-            })
             // crystalMat.emissiveMap // Original had this, probably commented out or incomplete?
 
             const instancedMesh = new InstancedMesh(
                 geometry,
-                crystalMat,
+                sharedCrystalMat,
                 matrices.length,
             )
             instancedMesh.castShadow = true
@@ -116,6 +116,8 @@ export class BrightCrystal extends ResourceModel {
         if (!this.modelGroup || !this.mesh) {
             return
         }
+
+        const { ColliderDesc, RigidBodyDesc } = this.physicsService.rapier
 
         // Create a fixed rigid body at (0,0,0) with no rotation
         const rigidBodyDesc = RigidBodyDesc.fixed()

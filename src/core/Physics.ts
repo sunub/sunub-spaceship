@@ -1,11 +1,12 @@
 import type * as RAPIER from "@dimforge/rapier3d-compat"
 import { injectable } from "inversify"
+import type { IPhysicsEngine } from "@/Services/IPhysicsEngine"
 import { PhysicsDebug } from "../Debug/PhysicsDebug"
 
 const GRAVITY = { x: 0.0, y: -9.81, z: 0.0 }
 
 @injectable()
-export class Physics {
+export class Physics implements IPhysicsEngine {
     world!: RAPIER.World
     private debug: PhysicsDebug | null = null
     private isInitialized = false
@@ -17,7 +18,7 @@ export class Physics {
         this.rapier = initializedRapier
     }
 
-    async initialize(): Promise<void> {
+    public async initialize(): Promise<void> {
         if (!this.rapier) {
             throw new Error("setupRapier must be called before initialize")
         }
@@ -31,11 +32,9 @@ export class Physics {
             this.debug = new PhysicsDebug(this.world)
         }
         this.isInitialized = true
-        // 디버깅 기능
-        // context.scene.add(this.debug.lineSegments)
     }
 
-    step(timestep?: number): void {
+    public step(timestep?: number): void {
         if (this.isInitialized) {
             if (timestep) {
                 this.world.timestep = timestep
@@ -44,7 +43,7 @@ export class Physics {
         }
     }
 
-    update(): void {
+    public update(): void {
         if (this.isInitialized && this.debugEnabled && this.debug) {
             this.debug.update()
         }

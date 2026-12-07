@@ -1,3 +1,4 @@
+import type * as RAPIER from "@dimforge/rapier3d-compat"
 import type {
     Collider,
     ColliderDesc,
@@ -7,12 +8,21 @@ import type {
 import { inject, injectable } from "inversify"
 import type { Object3D } from "three/webgpu"
 import { GAME_CONTEXT } from "@/core/DI/DITypes"
-import type { Physics } from "@/core/Physics"
+import type { IPhysicsEngine } from "@/Services/IPhysicsEngine"
 import type { IPhysicsService } from "./IPhysicsService"
 
 @injectable()
 export class PhysicsService implements IPhysicsService {
-    constructor(@inject(GAME_CONTEXT.CORE.Physics) private physics: Physics) {}
+    constructor(
+        @inject(GAME_CONTEXT.CORE.Physics) private physics: IPhysicsEngine,
+    ) {}
+
+    get rapier(): typeof RAPIER {
+        if (!this.physics.rapier) {
+            throw new Error("Rapier module has not been initialized yet")
+        }
+        return this.physics.rapier
+    }
 
     createPhysicsBody(desc: RigidBodyDesc): RigidBody {
         if (!desc) {

@@ -1,9 +1,4 @@
-import type { RigidBody } from "@dimforge/rapier3d-compat"
-import {
-    ColliderDesc,
-    RigidBodyDesc,
-    RigidBodyType,
-} from "@dimforge/rapier3d-compat"
+import type { ColliderDesc, RigidBody } from "@dimforge/rapier3d-compat"
 import { inject, injectable } from "inversify"
 import {
     Euler,
@@ -359,6 +354,8 @@ export class Rocks extends ResourceModel {
     private async setupInstancePhysics(): Promise<void> {
         if (this.meshesToProcess.length === 0) return
 
+        const { ColliderDesc, RigidBodyDesc } = this.physicsService.rapier
+
         // 각 인스턴스에 대해 물리 바디 생성
         this.rockInstances.forEach((instance) => {
             // 리지드 바디 생성
@@ -479,6 +476,10 @@ export class Rocks extends ResourceModel {
     public update(_deltaTime: number): void {
         // 동적 물리 바디가 있는 인스턴스의 렌더링 동기화
         let hasUpdates = false
+
+        if (this.rockInstances.length === 0) return
+
+        const { RigidBodyType } = this.physicsService.rapier
 
         this.rockInstances.forEach((instance) => {
             if (
@@ -603,7 +604,10 @@ export class Rocks extends ResourceModel {
         const instance = this.rockInstances[instanceIndex]
         if (!instance.rigidBody) return
 
-        instance.rigidBody.setBodyType(RigidBodyType.Dynamic, true)
+        instance.rigidBody.setBodyType(
+            this.physicsService.rapier.RigidBodyType.Dynamic,
+            true,
+        )
 
         const impulse = {
             x: (Math.random() - 0.5) * 5,

@@ -7,7 +7,19 @@ import wasm from 'vite-plugin-wasm'
 
 // https://vite.dev/config/
 export default defineConfig({
-	plugins: [visualizer(), glsl(), nodePolyfills(), wasm()],
+	plugins: [
+		visualizer(),
+		glsl(),
+		nodePolyfills({
+			include: ["events"],
+			globals: {
+				Buffer: false,
+				global: true,
+				process: false,
+			},
+		}),
+		wasm(),
+	],
 	base: "/",
 	assetsInclude: ["**/*.glb", "**/*.hdr", "**/*.gltf", "**/*.bin"],
 	resolve: {
@@ -27,6 +39,12 @@ export default defineConfig({
 		assetsDir: "assets",
 		modulePreload: {
 			polyfill: true,
+			resolveDependencies: (_filename, deps, { hostType }) => {
+				if (hostType === "html") {
+					return deps.filter((dep) => !dep.includes("vendor-rapier3d"))
+				}
+				return deps
+			},
 		},
 		cssMinify: true,
 		cssCodeSplit: true,

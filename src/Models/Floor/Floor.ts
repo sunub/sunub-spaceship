@@ -1,4 +1,3 @@
-import * as RAPIER from "@dimforge/rapier3d-compat"
 import { inject, injectable } from "inversify"
 import { color, vec3 } from "three/tsl"
 import { Box3, type Mesh, Object3D, Vector3 } from "three/webgpu"
@@ -87,8 +86,10 @@ export class Floor extends ResourceModel {
             return
         }
 
+        const { ColliderDesc, RigidBodyDesc } = this.physicsService.rapier
+
         // RigidBody를 무조건 (0,0,0) / 회전 0으로 고정합니다.
-        const rigidBodyDesc = RAPIER.RigidBodyDesc.fixed()
+        const rigidBodyDesc = RigidBodyDesc.fixed()
             .setTranslation(0, 0, 0)
             .setRotation({ x: 0, y: 0, z: 0, w: 1 })
 
@@ -132,7 +133,7 @@ export class Floor extends ResourceModel {
                 }
             }
 
-            const colliderDesc = RAPIER.ColliderDesc.trimesh(
+            const colliderDesc = ColliderDesc.trimesh(
                 positions as Float32Array,
                 indicesArray,
             )
@@ -203,8 +204,10 @@ export class Floor extends ResourceModel {
             },
         ]
 
+        const { ColliderDesc } = this.physicsService.rapier
+
         walls.forEach((w) => {
-            const wallDesc = RAPIER.ColliderDesc.cuboid(w.hx, w.hy, w.hz)
+            const wallDesc = ColliderDesc.cuboid(w.hx, w.hy, w.hz)
                 .setTranslation(w.x, w.y, w.z)
                 .setFriction(0)
                 .setRestitution(0)

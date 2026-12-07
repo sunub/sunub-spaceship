@@ -16,6 +16,7 @@ import {
     Vector3,
 } from "three/webgpu"
 import type { Camera } from "@/Camera"
+import type { ICameraService } from "@/Camera/instances/ICameraService"
 import { GAME_CONTEXT } from "@/core/DI/DITypes"
 import type { Scene } from "@/core/Scene"
 import { TweakPane } from "@/Debug/TweakPane"
@@ -78,7 +79,7 @@ export class TerrainVisibilityArea implements IGameObject {
     }
 
     constructor(
-        @inject(GAME_CONTEXT.CORE.Camera) private camera: Camera,
+        @inject(GAME_CONTEXT.CORE.Camera) private camera: ICameraService,
         @inject(GAME_CONTEXT.CORE.Scene) private scene: Scene,
     ) {}
 
@@ -93,11 +94,11 @@ export class TerrainVisibilityArea implements IGameObject {
     }
 
     private calculateVisibility() {
-        if (!this.camera.instance) {
+        if (!this.camera.getInstance()) {
             return
         }
 
-        const camera = this.camera.instance
+        const camera = this.camera.getInstance()
         const horizonY = this.findHighestVisibleFloorNdcY(camera)
 
         this.intersectFloor(-1, -1, camera, this.nearLeft)

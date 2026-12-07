@@ -1,4 +1,4 @@
-import { Cuboid, type RigidBody } from "@dimforge/rapier3d-compat"
+import type { RigidBody } from "@dimforge/rapier3d-compat"
 import { inject, injectable } from "inversify"
 import {
     ArrowHelper,
@@ -88,6 +88,7 @@ export class CollisionSensor {
     ): void {
         if (!this.config) return
 
+        const { Cuboid } = this.physicsService.rapier
         const shape = new Cuboid(
             this.config.halfExtents.x,
             this.config.halfExtents.y,

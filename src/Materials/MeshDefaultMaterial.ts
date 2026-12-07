@@ -1,22 +1,23 @@
 import type OperatorNode from "three/src/nodes/math/OperatorNode.js"
 import {
-    color,
     Fn,
     float,
     frontFacing,
     If,
+    materialAlphaTest,
     max,
     mix,
     normalWorld,
     positionWorld,
     type ShaderNodeObject,
+    uniform,
     vec3,
     vec4,
 } from "three/tsl"
-import type { Node, Side, TextureNode } from "three/webgpu"
+import type { Node, Side, TextureNode, UniformNode } from "three/webgpu"
 import {
     BackSide,
-    type Color,
+    Color,
     type ConstNode,
     DoubleSide,
     FrontSide,
@@ -32,15 +33,20 @@ interface MeshDefaultMaterialContext {
     fog: FixedNightFog
 }
 
+type MeshDefaultNodeInput =
+    | ShaderNodeObject<Node>
+    | ShaderNodeObject<UniformNode<any>>
+
 interface MeshDefaultMaterialParameters {
     colorNode?:
+        | MeshDefaultNodeInput
         | ShaderNodeObject<TextureNode>
         | ShaderNodeObject<ConstNode<Color>>
         | ShaderNodeObject<OperatorNode>
     normalNode?: ShaderNodeObject<Node>
-    alphaNode?: ShaderNodeObject<Node>
+    alphaNode?: MeshDefaultNodeInput
     shadowNode?: ShaderNodeObject<Node>
-    emissionNode?: ShaderNodeObject<Node>
+    emissionNode?: MeshDefaultNodeInput
     hasCoreShadows?: boolean
     hasDropShadows?: boolean
     hasLightBounce?: boolean
@@ -56,6 +62,32 @@ interface MeshDefaultMaterialParameters {
     shadowSide?: Side
     alphaTest?: number // [Fix] 인터페이스 속성 추가
     reorientDoubleSidedNormals?: boolean
+}
+
+function promoteConstToUniform(
+    node: MeshDefaultNodeInput,
+): ShaderNodeObject<Node> {
+    const raw = node as unknown as {
+        isConstNode?: boolean
+        value?: { isColor?: boolean; clone?: () => unknown } | number | unknown
+        nodeType?: string
+    }
+
+    if (raw?.isConstNode && raw.value !== undefined) {
+        const val =
+            typeof raw.value === "object" &&
+            raw.value !== null &&
+            "clone" in raw.value &&
+            typeof (raw.value as { clone?: () => unknown }).clone === "function"
+                ? (raw.value as { clone: () => unknown }).clone()
+                : raw.value
+        return uniform(
+            val as any,
+            raw.nodeType,
+        ) as unknown as ShaderNodeObject<Node>
+    }
+
+    return node as unknown as ShaderNodeObject<Node>
 }
 
 export class MeshDefaultMaterial extends MeshLambertNodeMaterial {
@@ -120,14 +152,28 @@ export class MeshDefaultMaterial extends MeshLambertNodeMaterial {
         this.reorientDoubleSidedNormals =
             parameters.reorientDoubleSidedNormals ?? true
 
-        // [Fix] 파라미터 할당 시 타입 단언 또는 호환 타입 사용
-        this._colorNode =
-            (parameters.colorNode as ShaderNodeObject<Node>) ?? color(0xffffff)
+        // ConstNode 리터럴(color/float/vec3)을 uniform으로 승격하여
+        // 서로 다른 색상/투명도 인스턴스가 동일한 WGSL 셰이더와 GPURenderPipeline을 공유하도록 함
+        this._colorNode = parameters.colorNode
+            ? promoteConstToUniform(
+                  parameters.colorNode as MeshDefaultNodeInput,
+              )
+            : (uniform(
+                  new Color(0xffffff),
+              ) as unknown as ShaderNodeObject<Node>)
         this._normalNode = parameters.normalNode ?? normalWorld
-        this._alphaNode = parameters.alphaNode ?? float(1)
+        this._alphaNode = parameters.alphaNode
+            ? promoteConstToUniform(parameters.alphaNode)
+            : float(1)
         this._shadowNode = parameters.shadowNode ?? float(0)
-        this._emissionNode = parameters.emissionNode ?? vec3(0)
-        this.alphaTest = parameters.alphaTest ?? 0.1
+        this._emissionNode = parameters.emissionNode
+            ? promoteConstToUniform(parameters.emissionNode)
+            : vec3(0)
+
+        const hasCustomAlpha = parameters.alphaNode !== undefined
+        // 불투명 머티리얼(alphaNode 미지정)은 alphaTest를 0으로 유지하여
+        // ShadowMaterial의 불필요한 alpha-test 파이프라인 분화 및 dead discard를 방지
+        this.alphaTest = parameters.alphaTest ?? (hasCustomAlpha ? 0.1 : 0)
 
         this.normalNode = this._normalNode
 
@@ -236,8 +282,10 @@ export class MeshDefaultMaterial extends MeshLambertNodeMaterial {
             // Emission
             outputColor.addAssign(this._emissionNode)
 
-            // Alpha test discard
-            this._alphaNode.lessThan(this.alphaTest).discard()
+            // Alpha test discard (materialAlphaTest uniform으로 리터럴 분화 방지)
+            if (hasCustomAlpha || this.alphaTest > 0) {
+                this._alphaNode.lessThan(materialAlphaTest).discard()
+            }
             // Fog
             if (this.hasFog && context.fog) {
                 outputColor.assign(

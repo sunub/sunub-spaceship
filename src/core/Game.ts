@@ -3,12 +3,12 @@ import { GAME_CONTEXT } from "@/core/DI/DITypes"
 import type { EventBus } from "@/core/EventBus/EventBus"
 import { GameEvents } from "@/core/EventBus/EventBusType"
 import type { InputManager } from "@/Inputs/InputManager"
+import type { IProjectManager } from "@/Services/IProjectManager"
+import type { IWorldManager } from "@/Services/IWorldManager"
 import type Time from "@/utils/Time"
 import type { SpaceShipCameraController } from "../Controllers/SpaceShipCameraController"
 import type { Audio } from "../Environment/Audio"
 import type { EnvironmentManager } from "../Manager/EnvironmentManager"
-import type { ProjectManager } from "../Manager/ProjectManager"
-import type { WorldManager } from "../Manager/WorldManager"
 import type { SpaceShip } from "../Models"
 import type { InputIndicator } from "../UI/InputIndicator"
 import type { Notification } from "../UI/Notification"
@@ -34,9 +34,9 @@ export class Game {
 
     constructor(
         @inject(GAME_CONTEXT.MANAGER.WorldManager)
-        private readonly worldManager: WorldManager,
+        private readonly worldManager: IWorldManager,
         @inject(GAME_CONTEXT.MANAGER.ProjectManager)
-        private readonly projectManager: ProjectManager,
+        private readonly projectManager: IProjectManager,
         @inject(GAME_CONTEXT.CORE.EventBus)
         private readonly eventBus: EventBus,
         @inject(GAME_CONTEXT.FACTORY.SpaceShipFactory)
@@ -89,11 +89,19 @@ export class Game {
         this.spaceShip = spaceShip
     }
 
-    public revealPreparedGameObjects(): void {
+    public attachPreparedGameObjects(): void {
         this.worldManager.attachPreparedObjects()
-        this.worldManager.setWorldVisibility(true)
         this.projectManager.attachPreparedOutposts()
-        this.projectManager.setOutpostsVisible(true)
+    }
+
+    public setPreparedGameObjectsVisible(visible: boolean): void {
+        this.worldManager.setWorldVisibility(visible)
+        this.projectManager.setOutpostsVisible(visible)
+    }
+
+    public revealPreparedGameObjects(): void {
+        this.attachPreparedGameObjects()
+        this.setPreparedGameObjectsVisible(true)
     }
 
     /**

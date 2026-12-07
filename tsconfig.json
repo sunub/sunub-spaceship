@@ -10,7 +10,6 @@
 			"DOM.Iterable"
 		],
 		"skipLibCheck": true,
-		"baseUrl": ".",
 		/* Bundler mode */
 		"moduleResolution": "bundler",
 		"allowJs": true,

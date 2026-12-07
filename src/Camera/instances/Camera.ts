@@ -23,16 +23,15 @@ import { CameraParametersDebugModule } from "../debug/Camera.ParametersDebug"
 import { CameraPositionDebugModule } from "../debug/Camera.PositionDebug"
 import { CameraTargetDebugModule } from "../debug/Camera.TargetDebug"
 import type { CameraConfig } from "../types"
-
-type CameraMode = "orbit" | "follow" | "entry"
+import type {
+    CameraMode,
+    CustomOrbitControls,
+    ICameraService,
+} from "./ICameraService.ts"
 
 interface Angle {
     value: Vector3 // Offset (카메라와 타겟 사이의 거리/방향 벡터)
     target: Vector3 // LookAt Point (카메라가 바라보는 중심점)
-}
-
-type CustomOrbitControls = OrbitControls & {
-    enableKeys?: boolean
 }
 
 interface Zoom {
@@ -73,9 +72,9 @@ interface Pan {
 }
 
 @injectable()
-export class Camera {
+export class Camera implements ICameraService {
     public container: Object3D
-    public instance!: PerspectiveCamera
+    private instance!: PerspectiveCamera
     public orbitControls?: CustomOrbitControls
     public zoom: Zoom = {
         easing: 0,
@@ -133,7 +132,51 @@ export class Camera {
         this.container.matrixAutoUpdate = false
     }
 
-    async initialize() {
+    public getInstance() {
+        return this.instance
+    }
+
+    public getCameraMode() {
+        return this.mode
+    }
+
+    public getIsTransitioning() {
+        return this.isTransitioning
+    }
+
+    public setDebugTarget(x: number, y: number, z: number): void {
+        const newTarget = new Vector3(x, y, z)
+        if (this.orbitControls) {
+            this.orbitControls.target.copy(newTarget)
+            this.orbitControls.update()
+        }
+        this.instance.lookAt(newTarget)
+    }
+
+    public setDebugMode(mode: CameraMode): void {
+        this.mode = mode
+    }
+
+    public setFollowMode(target: Object3D, offset: Vector3, lerpSpeed: number) {
+        this.mode = "follow"
+        this.setFollowTargetObject(target, offset, lerpSpeed)
+        if (this.orbitControls) {
+            this.orbitControls.enabled = false
+        }
+    }
+
+    public setCameraMode(mode: CameraMode) {
+        this.mode = mode
+    }
+
+    public getOrbitControls() {
+        if (!this.orbitControls) {
+            return null
+        }
+        return this.orbitControls
+    }
+
+    public async initialize() {
         this.setupInstance()
         this.setupZoom()
         this.setupPan()
@@ -151,8 +194,6 @@ export class Camera {
         this.initializeDebugModules()
 
         this.size.on("resize", () => this.handleResize(this.size))
-
-        // this.time.on("tick", () => this.update()) // Game Loop에서 직접 호출하도록 변경
     }
 
     public update() {
@@ -359,7 +400,7 @@ export class Camera {
         })
     }
 
-    setupZoom() {
+    public setupZoom() {
         this.zoom.easing = 0.1
         this.zoom.minDistance = 14
         this.zoom.amplitude = 15
@@ -388,7 +429,7 @@ export class Camera {
         })
     }
 
-    setupInstance() {
+    public setupInstance() {
         const { fov, near, far } = this.CAMERA_PARAMS
         const aspect =
             this.size.width / this.size.height || this.CAMERA_PARAMS.aspect
@@ -413,7 +454,7 @@ export class Camera {
         // 기존 구조 유지를 위해 필요한 최소한의 보간 로직은 initialize의 tick으로 대체됨.
     }
 
-    setupOrbitControls() {
+    public setupOrbitControls() {
         this.orbitControls = new OrbitControls(
             this.instance,
             this.domManager.domElement,
@@ -535,7 +576,7 @@ export class Camera {
         })
     }
 
-    handleResize(size: Size) {
+    public handleResize(size: Size) {
         const stageWidth = size.width
         const stageHeight = size.height
 

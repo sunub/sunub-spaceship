@@ -19,9 +19,10 @@ import type { GrassOptions } from "@/Models/Grass/Grass"
 import type { IGameObject } from "@/Services/IGameObject"
 import type { IResourceService } from "@/Services/IResouceService"
 import type { ISceneManager } from "@/Services/ISceneManager"
+import type { IWorldManager } from "@/Services/IWorldManager"
 
 @injectable()
-export class WorldManager {
+export class WorldManager implements IWorldManager {
     private worldObjects: (Mesh | IGameObject | Object3D)[] = []
     public terrain!: Floor
     private isTerrainInitialized = false

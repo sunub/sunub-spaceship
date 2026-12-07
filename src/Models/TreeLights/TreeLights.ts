@@ -1,4 +1,3 @@
-import { ColliderDesc, RigidBodyDesc } from "@dimforge/rapier3d-compat"
 import { inject, injectable } from "inversify"
 import { texture } from "three/tsl"
 import type { BufferGeometry, Material, Matrix4, Mesh } from "three/webgpu"
@@ -59,21 +58,23 @@ export class TreeLights extends ResourceModel {
             return
         }
 
+        const treeLightTexNode = texture(treeLightTexture)
+        const sharedMaterial = new MeshDefaultMaterial({
+            colorNode: treeLightTexNode,
+            emissionNode: treeLightTexNode.mul(2.5),
+            hasCoreShadows: false,
+            hasLightBounce: false,
+        })
+
         clonedModel.traverse((child) => {
             if ((child as Mesh).isMesh) {
                 const mesh = child as Mesh
                 const geometry = mesh.geometry
-                const newMat = new MeshDefaultMaterial({
-                    colorNode: texture(treeLightTexture),
-                    emissionNode: texture(treeLightTexture).mul(2.5),
-                    hasCoreShadows: false,
-                    hasLightBounce: false,
-                })
 
                 if (!instancesMap.has(geometry.uuid)) {
                     instancesMap.set(geometry.uuid, {
                         geometry: geometry,
-                        material: newMat,
+                        material: sharedMaterial,
                         matrices: [],
                     })
                 }
@@ -119,6 +120,8 @@ export class TreeLights extends ResourceModel {
         if (!this.modelGroup || !this.mesh) {
             return
         }
+
+        const { ColliderDesc, RigidBodyDesc } = this.physicsService.rapier
 
         const rigidBodyDesc = RigidBodyDesc.fixed()
             .setTranslation(0, 0, 0)
