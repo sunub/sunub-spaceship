@@ -1,3 +1,4 @@
+import type * as RAPIER from "@dimforge/rapier3d-compat"
 import type {
     Collider,
     ColliderDesc,
@@ -7,6 +8,7 @@ import type {
 import type { Object3D } from "three/webgpu"
 
 export interface IPhysicsService {
+    readonly rapier: typeof RAPIER
     createPhysicsBody(desc: RigidBodyDesc): RigidBody
     removePhysicsBody(body: RigidBody): void
     createPhysicsBodyWithColliders(

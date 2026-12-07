@@ -1,5 +1,4 @@
 import type { Collider, RigidBody } from "@dimforge/rapier3d-compat"
-import { ColliderDesc, RigidBodyDesc } from "@dimforge/rapier3d-compat"
 import {
     BoxGeometry,
     Mesh,
@@ -59,6 +58,7 @@ export class TriggerRegion extends EventEmitter {
         this.sceneManager.add(this.mesh)
 
         // Create Rapier Sensor
+        const { ColliderDesc, RigidBodyDesc } = this.physicsService.rapier
         const rigidBodyDesc = RigidBodyDesc.fixed().setTranslation(
             this.position.x,
             this.position.y,
