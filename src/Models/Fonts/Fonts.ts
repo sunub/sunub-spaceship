@@ -2,7 +2,7 @@ import { FileLoader } from "three"
 import { strFromU8, unzipSync } from "three/addons/libs/fflate.module.js"
 import { type Font, FontLoader } from "three/examples/jsm/loaders/FontLoader.js"
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js"
-import { color, float, texture } from "three/tsl"
+import { color, texture, uniform } from "three/tsl"
 import {
     type Box3,
     CanvasTexture,
@@ -386,9 +386,9 @@ function createSolidMaterial(
 
     try {
         return new MeshDefaultMaterial({
-            colorNode: color(0x000000),
-            emissionNode: color(materialColor),
-            alphaNode: float(clampedOpacity),
+            colorNode: uniform(new Color(0x000000)),
+            emissionNode: uniform(materialColor.clone()),
+            alphaNode: uniform(clampedOpacity),
             transparent: isTransparent,
             depthWrite: !isTransparent,
             side: DoubleSide,
@@ -413,10 +413,11 @@ function createTextureMaterial(
     textTexture: CanvasTexture,
 ): MeshDefaultMaterial | MeshBasicMaterial {
     try {
+        const texNode = texture(textTexture)
         return new MeshDefaultMaterial({
-            colorNode: texture(textTexture),
+            colorNode: texNode,
             emissionNode: color("#fefaf804").div(8),
-            alphaNode: texture(textTexture).a,
+            alphaNode: texNode.a,
             transparent: true,
             depthWrite: false,
             side: DoubleSide,

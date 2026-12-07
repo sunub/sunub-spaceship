@@ -30,17 +30,17 @@ export class Mountain extends ResourceModel {
         const mountainTexture = this.loadTexture()
         if (!mountainTexture) return
 
+        const sharedMaterial = new MeshDefaultMaterial({
+            colorNode: texture(mountainTexture),
+            hasFog: true,
+        })
+
         this.mesh = clonedModel
         this.mesh.traverse((child) => {
             if ((child as Mesh).isMesh) {
                 const mesh = child as Mesh
 
-                const newMat = new MeshDefaultMaterial({
-                    colorNode: texture(mountainTexture),
-                    hasFog: true,
-                })
-
-                mesh.material = newMat
+                mesh.material = sharedMaterial
                 mesh.castShadow = true
                 mesh.receiveShadow = true
                 mesh.frustumCulled = false

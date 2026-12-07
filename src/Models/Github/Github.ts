@@ -1,5 +1,5 @@
 import { inject } from "inversify"
-import { color, float, texture } from "three/tsl"
+import { texture, uniform } from "three/tsl"
 import type { Mesh, MeshStandardMaterial } from "three/webgpu"
 import { Object3D, Vector3 } from "three/webgpu"
 import { GAME_CONTEXT } from "@/core/DI/DITypes"
@@ -26,39 +26,48 @@ export class Github extends ResourceModel {
         clonedModel.updateMatrixWorld(true)
 
         this.mesh = clonedModel
+        const materialCache = new Map<string, MeshDefaultMaterial>()
+
         clonedModel.traverse((child) => {
             if ((child as Mesh).isMesh) {
                 const mesh = child as Mesh
                 const material = mesh.material as MeshStandardMaterial
 
-                const materialParams: any = {}
-                if (material.map) {
-                    const texNode = texture(material.map)
-                    if (material.color) {
-                        materialParams.colorNode = texNode.mul(
-                            color(material.color),
+                let defaultMaterial = materialCache.get(material.uuid)
+                if (!defaultMaterial) {
+                    const materialParams: any = {}
+                    if (material.map) {
+                        const texNode = texture(material.map)
+                        if (material.color) {
+                            materialParams.colorNode = texNode.mul(
+                                uniform(material.color.clone()),
+                            )
+                        } else {
+                            materialParams.colorNode = texNode
+                        }
+                    } else if (material.color) {
+                        materialParams.colorNode = uniform(
+                            material.color.clone(),
                         )
-                    } else {
-                        materialParams.colorNode = texNode
                     }
-                } else if (material.color) {
-                    materialParams.colorNode = color(material.color)
+
+                    if (material.transparent) {
+                        materialParams.transparent = true
+                        materialParams.alphaNode = uniform(material.opacity)
+                    }
+
+                    if (material.alphaTest > 0) {
+                        materialParams.alphaTest = material.alphaTest
+                    }
+
+                    if (material.side !== undefined) {
+                        materialParams.side = material.side
+                    }
+
+                    defaultMaterial = new MeshDefaultMaterial(materialParams)
+                    materialCache.set(material.uuid, defaultMaterial)
                 }
 
-                if (material.transparent) {
-                    materialParams.transparent = true
-                    materialParams.alphaNode = float(material.opacity)
-                }
-
-                if (material.alphaTest > 0) {
-                    materialParams.alphaTest = material.alphaTest
-                }
-
-                if (material.side !== undefined) {
-                    materialParams.side = material.side
-                }
-
-                const defaultMaterial = new MeshDefaultMaterial(materialParams)
                 mesh.material = defaultMaterial
                 if (this.modelGroup) {
                     this.modelGroup.add(mesh)

@@ -1,4 +1,3 @@
-import { ColliderDesc, RigidBodyDesc } from "@dimforge/rapier3d-compat"
 import { inject, injectable } from "inversify"
 import { texture } from "three/tsl"
 import { Box3, Mesh, Object3D, Vector3 } from "three/webgpu"
@@ -41,24 +40,35 @@ export class CrystalStructure extends ResourceModel {
             "crystalStructureFloatMetalTexture",
         )
 
+        let baseMaterial: MeshDefaultMaterial | null = null
+        let floatMetalMaterial: MeshDefaultMaterial | null = null
+
         clonedModel.traverse((child) => {
             if (child instanceof Mesh) {
                 if (child.name.includes("ground_base")) {
-                    const newMat = new MeshDefaultMaterial({
-                        colorNode: texture(bakedBaseTexture),
-                        emissionNode: texture(bakedBaseTexture).mul(2.5),
-                        hasCoreShadows: false,
-                        hasLightBounce: false,
-                    })
-                    child.material = newMat
+                    if (!baseMaterial) {
+                        const baseTexNode = texture(bakedBaseTexture)
+                        baseMaterial = new MeshDefaultMaterial({
+                            colorNode: baseTexNode,
+                            emissionNode: baseTexNode.mul(2.5),
+                            hasCoreShadows: false,
+                            hasLightBounce: false,
+                        })
+                    }
+                    child.material = baseMaterial
                 } else if (child.name.includes("float_metal")) {
-                    const newMat = new MeshDefaultMaterial({
-                        colorNode: texture(bakedFloatMetalTexture),
-                        emissionNode: texture(bakedFloatMetalTexture).mul(2.5),
-                        hasCoreShadows: false,
-                        hasLightBounce: false,
-                    })
-                    child.material = newMat
+                    if (!floatMetalMaterial) {
+                        const floatMetalTexNode = texture(
+                            bakedFloatMetalTexture,
+                        )
+                        floatMetalMaterial = new MeshDefaultMaterial({
+                            colorNode: floatMetalTexNode,
+                            emissionNode: floatMetalTexNode.mul(2.5),
+                            hasCoreShadows: false,
+                            hasLightBounce: false,
+                        })
+                    }
+                    child.material = floatMetalMaterial
                     this.floatMetals.push(child as Mesh)
                     this.initialMetalScale.set(child.id, child.scale.clone())
                 } else if (child.name.includes("bright_crystal")) {
@@ -92,6 +102,8 @@ export class CrystalStructure extends ResourceModel {
 
         const center = new Vector3()
         box.getCenter(center)
+
+        const { ColliderDesc, RigidBodyDesc } = this.physicsService.rapier
 
         const rigidBodyDesc = RigidBodyDesc.fixed()
             .setTranslation(this.position.x, this.position.y, this.position.z)

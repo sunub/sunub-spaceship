@@ -1,4 +1,3 @@
-import { ColliderDesc, RigidBodyDesc } from "@dimforge/rapier3d-compat"
 import { inject, injectable } from "inversify"
 import { texture } from "three/tsl"
 import type { Mesh } from "three/webgpu"
@@ -38,22 +37,22 @@ export class MountainOutliner extends ResourceModel {
             throw new Error("Mountain texture not found")
         }
 
+        const sharedMaterial = new MeshDefaultMaterial({
+            colorNode: texture(mountainTexture),
+            hasFog: true,
+            transparent: true,
+        })
+        sharedMaterial.opacity = 0
+
         this.mesh = clonedModel
         this.mesh.traverse((child) => {
             if ((child as Mesh).isMesh) {
                 const mesh = child as Mesh
 
-                const newMat = new MeshDefaultMaterial({
-                    colorNode: texture(mountainTexture),
-                    hasFog: true,
-                })
-
-                mesh.material = newMat
+                mesh.material = sharedMaterial
                 mesh.castShadow = true
                 mesh.receiveShadow = true
                 mesh.frustumCulled = false
-                mesh.material.transparent = true
-                mesh.material.opacity = 0
                 mesh.name = this.modelName
             }
         })
@@ -65,6 +64,8 @@ export class MountainOutliner extends ResourceModel {
         if (!this.modelGroup || !this.mesh) {
             return
         }
+
+        const { ColliderDesc, RigidBodyDesc } = this.physicsService.rapier
 
         // Create a fixed rigid body at (0,0,0) with no rotation
         const rigidBodyDesc = RigidBodyDesc.fixed()

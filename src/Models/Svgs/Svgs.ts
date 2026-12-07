@@ -1,5 +1,5 @@
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js"
-import { color, float } from "three/tsl"
+import { uniform } from "three/tsl"
 import {
     Box3,
     Color,
@@ -82,7 +82,33 @@ const build = async (
     const data = await preload(svgUrl)
     const contentGroup = new Group()
     const layerEntries: Mesh[] = []
+    const materialCache = new Map<
+        string,
+        MeshDefaultMaterial | MeshBasicMaterial
+    >()
     let renderOrder = 0
+
+    const getCachedSvgMaterial = (
+        materialColor: Color,
+        opacity: number,
+        wireframe: boolean,
+    ) => {
+        const clampedOpacity = clamp01(opacity)
+        const depthWrite = options.depthWrite ?? false
+        const depthTest = options.depthTest ?? true
+        const key = `${materialColor.getHexString()}_${clampedOpacity}_${wireframe}_${depthWrite}_${depthTest}`
+        let mat = materialCache.get(key)
+        if (!mat) {
+            mat = createSvgMaterial(
+                materialColor,
+                clampedOpacity,
+                wireframe,
+                options,
+            )
+            materialCache.set(key, mat)
+        }
+        return mat
+    }
 
     for (const pathData of data.paths) {
         const path = pathData as unknown as SvgLoaderPath
@@ -101,11 +127,10 @@ const build = async (
             )
 
             if (fillColor && fillOpacity > 0) {
-                const fillMaterial = createSvgMaterial(
+                const fillMaterial = getCachedSvgMaterial(
                     fillColor,
                     fillOpacity,
                     options.fillShapesWireframe ?? false,
-                    options,
                 )
 
                 for (const shape of SVGLoader.createShapes(path as any)) {
@@ -142,11 +167,10 @@ const build = async (
             continue
         }
 
-        const strokeMaterial = createSvgMaterial(
+        const strokeMaterial = getCachedSvgMaterial(
             strokeColor,
             strokeOpacity,
             options.strokesWireframe ?? false,
-            options,
         )
 
         for (const subPath of path.subPaths) {
@@ -240,9 +264,9 @@ function createSvgMaterial(
 
     try {
         return new MeshDefaultMaterial({
-            colorNode: color(0x000000),
-            emissionNode: color(materialColor).mul(2),
-            alphaNode: float(clampedOpacity),
+            colorNode: uniform(new Color(0x000000)),
+            emissionNode: uniform(materialColor.clone().multiplyScalar(2)),
+            alphaNode: uniform(clampedOpacity),
             transparent: transparentPass,
             depthWrite,
             depthTest,

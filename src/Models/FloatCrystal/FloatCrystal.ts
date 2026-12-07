@@ -75,22 +75,23 @@ export class FloatCrystal extends ResourceModel {
             }
         >()
 
+        const sharedCrystalMat = new CrystalMaterial({
+            color: 0x3366ff, // 베이스
+            coreColor: 0x00ffff, // 에너지
+            rimColor: 0xffffff, // 가장자리
+            noiseScale: 1.2,
+            flowSpeed: 0.5, // 에너지가 흐르는 속도
+        })
+
         clonedModel.traverse((child) => {
             if ((child as Mesh).isMesh) {
                 const mesh = child as Mesh
                 const geometry = mesh.geometry
-                const crystalMat = new CrystalMaterial({
-                    color: 0x3366ff, // 베이스
-                    coreColor: 0x00ffff, // 에너지
-                    rimColor: 0xffffff, // 가장자리
-                    noiseScale: 1.2,
-                    flowSpeed: 0.5, // 에너지가 흐르는 속도
-                })
 
                 if (!instancesMap.has(geometry.uuid)) {
                     instancesMap.set(geometry.uuid, {
                         geometry: geometry,
-                        material: crystalMat,
+                        material: sharedCrystalMat,
                         motions: [],
                     })
                 }

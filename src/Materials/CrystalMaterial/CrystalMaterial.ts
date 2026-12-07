@@ -3,7 +3,6 @@ import {
     add,
     cameraPosition,
     clamp,
-    color as colorNode,
     dot,
     float,
     mix,
@@ -18,7 +17,7 @@ import {
     uniform,
     vec3,
 } from "three/tsl"
-import { DoubleSide } from "three/webgpu"
+import { Color, DoubleSide } from "three/webgpu"
 import { MeshDefaultMaterial } from "../MeshDefaultMaterial"
 import { fbm } from "./noiseNode"
 
@@ -49,11 +48,15 @@ export class CrystalMaterial extends MeshDefaultMaterial {
             baseOpacity = 0.15,
         } = options
 
-        // Uniform 생성
+        // Uniform 생성 (색상/투명도까지 uniform화하여 FloatCrystal·BrightCrystal 간 WGSL/파이프라인 공유)
         const uTime = uniform(0)
         const uNoiseScale = uniform(noiseScale)
         const uNoiseStrength = uniform(noiseStrength)
         const uFlowSpeed = uniform(flowSpeed)
+        const uColor = uniform(new Color(color))
+        const uCoreColor = uniform(new Color(coreColor))
+        const uRimColor = uniform(new Color(rimColor))
+        const uBaseOpacity = uniform(baseOpacity)
 
         const viewDirWorld = normalize(sub(cameraPosition, positionWorld))
         const parallaxDepth = float(1.5) // 내부 깊이 계수
@@ -69,15 +72,15 @@ export class CrystalMaterial extends MeshDefaultMaterial {
         const noiseVal = fbm(noiseCoord)
         const density = smoothstep(0.3, 0.8, noiseVal)
 
-        const baseColorVec = vec3(colorNode(color))
-        const coreColorVec = vec3(colorNode(coreColor))
+        const baseColorVec = vec3(uColor)
+        const coreColorVec = vec3(uCoreColor)
         const finalColor = mix(baseColorVec, coreColorVec, density)
 
         const viewDir = normalize(sub(cameraPosition, positionWorld))
         const N = normalize(normalWorld)
 
         const fresnelTerm = pow(sub(1.0, abs(dot(N, viewDir))), 3.0)
-        const rimColorVec = vec3(colorNode(rimColor))
+        const rimColorVec = vec3(uRimColor)
         const rimLight = mul(rimColorVec, fresnelTerm) // 가장자리 빛
 
         const innerGlow = mul(coreColorVec, mul(density, uNoiseStrength))
@@ -86,7 +89,7 @@ export class CrystalMaterial extends MeshDefaultMaterial {
         const cloudAlpha = mul(density, 0.8)
         const rimAlpha = mul(fresnelTerm, 0.2)
         const finalAlpha = clamp(
-            add(float(baseOpacity), add(cloudAlpha, rimAlpha)),
+            add(uBaseOpacity, add(cloudAlpha, rimAlpha)),
             0.0,
             1.0,
         )
