@@ -188,115 +188,64 @@ export class Audio {
     }
 
     public handleSoundControl() {
-        const input = document.querySelector(
-            ".volume-input",
-        ) as HTMLInputElement
-        const wrapper = document.querySelector(".slider-wrapper") as HTMLElement
-        const panel = document.querySelector(".audio-panel") as HTMLElement
-        const toggleBtn = document.querySelector(
-            ".panel-toggle-btn",
-        ) as HTMLElement
-        const toggleIcon = document.getElementById("toggle-icon") as HTMLElement
+        const panel = document.querySelector<HTMLElement>(".audio-panel")
+        const toggle =
+            document.querySelector<HTMLButtonElement>(".panel-toggle-btn")
+        const mute = document.querySelector<HTMLButtonElement>(".mute-btn")
+        const input = document.querySelector<HTMLInputElement>(".volume-input")
+        if (!panel || !toggle || !mute || !input) return
 
-        this.updateDisplay()
-
-        if (toggleBtn && panel) {
-            toggleBtn.addEventListener("click", () => {
-                const isExpanded = panel.classList.toggle("expanded")
-
-                if (toggleIcon) {
-                    toggleIcon.textContent = isExpanded ? "close" : "graphic_eq"
-                }
-
-                if (isExpanded) {
-                    toggleBtn.classList.add("close-mode")
-                } else {
-                    toggleBtn.classList.remove("close-mode")
-                }
-            })
+        const show = () => {
+            const percent = Math.round(this.volume * 100)
+            const silent = this.mute.active || percent === 0
+            input.value = String(percent)
+            input.style.setProperty("--fill", `${percent}%`)
+            mute.setAttribute("aria-pressed", String(silent))
+            panel.classList.toggle("silent", silent)
+            this.updateDisplay()
         }
-
-        if (input && wrapper) {
-            input.value = (this.volume * 100).toString()
-            this.updateSliderFill(input)
-
-            const startInteraction = () => {
-                this.initCriticalAudio()
-                wrapper.classList.add("active")
-            }
-
-            const endInteraction = () => {
-                wrapper.classList.remove("active")
-            }
-
-            input.addEventListener("mousedown", startInteraction)
-            input.addEventListener("touchstart", startInteraction, {
-                passive: true,
-            })
-
-            input.addEventListener("mouseup", endInteraction)
-            input.addEventListener("touchend", endInteraction)
-
-            input.addEventListener("input", (e) => {
-                this.initCriticalAudio()
-                const target = e.target as HTMLInputElement
-                const value = parseFloat(target.value) / 100
-
-                this.volume = value
-                Howler.volume(value)
-                localStorage.setItem("volumeLevel", value.toString())
-
-                this.updateDisplay()
-                this.updateSliderFill(target)
-
-                if (value > 0 && this.mute.active) {
-                    this.muteDeactivate()
-                    const muteBtn = document.querySelector(
-                        ".mute-btn",
-                    ) as HTMLElement
-                    this.updateMuteIcon(muteBtn)
-                }
-            })
+        const setVolume = (volume: number) => {
+            this.volume = volume
+            Howler.volume(volume)
+            localStorage.setItem("volumeLevel", String(volume))
+            if (volume > 0) this.muteDeactivate()
+            show()
         }
-
-        const button = document.querySelector(".mute-btn") as HTMLElement
-        if (button) {
-            this.updateMuteIcon(button)
-
-            button.addEventListener("click", () => {
-                if (this.mute.active) {
-                    this.muteDeactivate()
-                } else {
-                    this.muteActivate()
-                }
-                this.updateMuteIcon(button)
-                this.updateDisplay()
-
-                if (input) this.updateSliderFill(input)
-            })
+        const expand = (on: boolean) => {
+            panel.classList.toggle("expanded", on)
+            toggle.setAttribute("aria-expanded", String(on))
         }
+        show()
 
-        document.addEventListener("click", (e) => {
-            if (panel && toggleBtn && panel.classList.contains("expanded")) {
-                const target = e.target as HTMLElement
-                if (!panel.contains(target) && !toggleBtn.contains(target)) {
-                    panel.classList.remove("expanded")
-                    toggleBtn.classList.remove("close-mode")
-                    if (toggleIcon) {
-                        toggleIcon.textContent = "graphic_eq"
-                    }
-                }
-            }
+        toggle.addEventListener("click", (event) => {
+            // 마우스로 누른 뒤 초점이 남으면, 다음에 누른 Enter가 이 단추를 다시 누른다.
+            if (event.detail) toggle.blur()
+            expand(!panel.classList.contains("expanded"))
         })
-    }
-
-    private updateSliderFill(input: HTMLInputElement) {
-        const val = parseFloat(input.value)
-        input.style.background = `linear-gradient(var(--volume-input-slider-direction) ,
-            var(--col-indigo) 0%,
-            var(--col-purple-glow) ${val}%,
-            rgba(51, 65, 85, 0.5) ${val}%,
-            rgba(51, 65, 85, 0.5) 100%)`
+        mute.addEventListener("click", (event) => {
+            if (event.detail) mute.blur()
+            // 막대를 끝까지 내려 끈 소리도 이 단추로 다시 켤 수 있어야 한다.
+            if (this.volume === 0) return setVolume(0.5)
+            if (this.mute.active) this.muteDeactivate()
+            else this.muteActivate()
+            show()
+        })
+        input.addEventListener("input", () => {
+            this.initCriticalAudio()
+            setVolume(Number(input.value) / 100)
+        })
+        panel.addEventListener("keydown", (event) => {
+            // 막대를 움직이는 화살표가 우주선까지 움직이지 않게 한다.
+            if (event.target === input && event.code.startsWith("Arrow")) {
+                event.stopPropagation()
+            }
+            if (event.code !== "Escape") return
+            expand(false)
+            toggle.focus()
+        })
+        document.addEventListener("click", (event) => {
+            if (!panel.contains(event.target as Node)) expand(false)
+        })
     }
 
     private updateDisplay() {
@@ -342,17 +291,6 @@ export class Audio {
         Howler.mute(false)
         this.mute.active = false
         localStorage.setItem("soundToggle", "0")
-    }
-
-    private updateMuteIcon(btn: HTMLElement | null) {
-        if (!btn) return
-
-        const icon = btn.querySelector(
-            ".material-symbols-outlined",
-        ) as HTMLElement
-        if (icon) {
-            icon.innerText = this.mute.active ? "volume_off" : "volume_up"
-        }
     }
 
     public systemMute(mute: boolean) {

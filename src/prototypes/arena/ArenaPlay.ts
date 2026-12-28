@@ -54,7 +54,7 @@ export class ArenaPlay {
     private readonly sign = new CSS2DObject(this.label)
 
     constructor(
-        private readonly say: (line: Line | null) => void,
+        private readonly say: (line: Line) => void,
         private readonly openRecord: () => void,
         /** 아직 가 보지 않은 경기장의 이름표를 눌렀을 때 */
         private readonly onCall: () => void,
@@ -122,12 +122,11 @@ export class ArenaPlay {
         } else if (away > OUT) this.leave()
     }
 
-    /** 경기장을 떠난다. 쓰던 연결은 떠난 자리에 남는다. */
+    /** 경기장을 떠난다. 쓰던 연결은 떠난 자리에 남는다. 하던 말은 Field가 거둔다. */
     leave(): void {
         if (!this.here) return
         this.here = false
         this.match.leave()
-        this.say(null)
     }
 
     update(delta: number, lead: boolean): void {
@@ -311,6 +310,7 @@ export class ArenaPlay {
     private addLabel(): void {
         this.label.type = "button"
         this.label.className = "zone-label"
+        this.label.tabIndex = -1
         this.label.textContent = placeOf("arena").name
         this.label.addEventListener("click", () => {
             this.label.blur()
