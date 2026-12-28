@@ -105,6 +105,11 @@ export class ArenaPlay {
         return this.match.down
     }
 
+    /** 문을 지나기 시작했지만 아직 마치지 않았는지 */
+    get begun(): boolean {
+        return this.match.before > 0 && !this.done
+    }
+
     /** 들어오고 나가는 것을 살핀다. */
     visit(ship: Vector3): void {
         this.read(ship)

@@ -76,6 +76,38 @@
 
   </div>
 
+  <!-- 3D를 그릴 수 없거나 파일을 불러오지 못했을 때만 보인다. src/core/Entry/failure.ts가 연다. -->
+  <section class="places failed" id="failed" tabindex="-1" hidden>
+    <div>
+      <h1>SUNUB</h1>
+      <p class="reason" id="failed-reason" role="alert"></p>
+      <p id="failed-advice"></p>
+      <button type="button" class="button" id="failed-retry" hidden>다시 시도</button>
+      <ul aria-label="작업물">
+        <li>
+          <h2>Betting duck</h2>
+          <p>부스트캠프에서 4명이 함께 만들었습니다. 프런트엔드를 맡았습니다.</p>
+          <div><button type="button" class="quiet" id="failed-record">기록 보기</button></div>
+        </li>
+        <li>
+          <h2>이 사이트</h2>
+          <p>이 3D 포트폴리오의 코드</p>
+          <div><a class="quiet" target="_blank" rel="noopener" href="https://github.com/sunub/sunub-spaceship">GitHub에서 보기</a></div>
+        </li>
+        <li>
+          <h2>Sunub Blog</h2>
+          <p>직접 디자인하고 개발한 블로그</p>
+          <div><a class="quiet" target="_blank" rel="noopener" href="https://sunub.vercel.app/">블로그 열기</a></div>
+        </li>
+        <li>
+          <h2>GitHub</h2>
+          <p>작업한 코드</p>
+          <div><a class="quiet" target="_blank" rel="noopener" href="https://github.com/sunub">GitHub에서 보기</a></div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <div class="audio-panel">
     <button class="panel-toggle-btn" id="audio-panel-toggle">
       <span class="material-symbols-outlined" id="toggle-icon">graphic_eq</span>
@@ -117,6 +149,7 @@
     <p class="goal" id="goal" hidden><span>가는 곳</span> <b id="goal-name"></b></p>
     <button type="button" class="quiet" id="path" aria-pressed="false"><span>길 보기</span> <kbd>G</kbd></button>
     <button type="button" class="quiet" id="open-places" hidden>장소</button>
+    <button type="button" class="quiet" id="open-record" aria-label="Betting duck 기록 보기" hidden>기록 보기</button>
     <button type="button" class="quiet" id="skip">바로 땅으로</button>
   </nav>
 
@@ -136,7 +169,7 @@
 
   <dialog class="record" id="record" aria-labelledby="record-title">
     <div>
-      <button type="button" class="quiet" data-close>경기장으로 돌아가기</button>
+      <button type="button" class="quiet" id="record-close" data-close>경기장으로 돌아가기</button>
       <h2 id="record-title">Betting duck</h2>
       <p class="about">승부를 예측해 코인을 걸고, 딴&nbsp;코인으로 오리를 모으는 서비스</p>
       <p class="role">부스트캠프에서 4명이 함께 만들었습니다. 프런트엔드를 맡았습니다.</p>

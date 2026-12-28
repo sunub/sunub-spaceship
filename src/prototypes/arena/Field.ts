@@ -127,13 +127,20 @@ const AGAIN = matchMedia("(pointer: coarse)").matches
     : "G 키를 누르면 빛이 다시 켜집니다"
 const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches
 
-/** 안내할 차례가 되면 하는 말과, 보여 주는 시간(초). 0이면 다음 말까지 둔다. */
+/** 경기장을 덜 마치고 나온 사람에게 하는 말 */
+const ELSEWHERE = matchMedia("(pointer: coarse)").matches
+    ? "길 보기를 눌러 다른 곳에 가 보세요"
+    : "G 키를 눌러 다른 곳에 가 보세요"
 const UNFIXED: Line = {
     text: "서버가 아직 멈춰 있습니다",
-    note: matchMedia("(pointer: coarse)").matches
-        ? "돌아가서 고치거나, 길 보기를 눌러 다른 곳에 가 보세요"
-        : "돌아가서 고치거나, G 키를 눌러 다른 곳에 가 보세요",
+    note: `돌아가서 고치거나, ${ELSEWHERE}`,
 }
+const UNFINISHED: Line = {
+    text: "경기장에 아직 볼 것이 남았습니다",
+    note: `돌아가서 문을 더 지나거나, ${ELSEWHERE}`,
+}
+const REMIND = 6
+/** 안내할 차례가 되면 하는 말과, 보여 주는 시간(초). 0이면 다음 말까지 둔다. */
 const WORDS: Record<Say, readonly [Line, number]> = {
     follow: [{ text: "빛을 따라가 보세요", note: STEER }, 0],
     sight: [
@@ -285,11 +292,12 @@ export class Field implements IGameObject {
             onJump: (id) => this.jump(id),
             onSkip: () => this.skip(),
             onAct: () => this.act(),
+            onRecord: () => this.hud.openRecord(this.play.here),
             seen: (id) => this.guide.seen.has(id),
         })
         this.play = new ArenaPlay(
             (line) => this.say(line),
-            () => this.hud.openRecord(),
+            () => this.hud.openRecord(this.play.here),
             () => this.run(this.guide.choose("arena", this.now)),
         )
         this.now = {
@@ -411,7 +419,8 @@ export class Field implements IGameObject {
         this.away = this.path.update(delta, this.ship)
         this.look(delta)
         if (this.cruise) this.pass()
-        else this.play.visit(this.ship)
+        else this.watchArena()
+        this.hud.recordable = this.play.here && !this.play.done
         if (!this.sighted) this.foretell()
         this.run(this.guide.update(this.now))
 
@@ -552,13 +561,33 @@ export class Field implements IGameObject {
                 case "say":
                     // 경기장 안에서는 경기장의 말을 가리지 않는다.
                     if (this.play.here) break
-                    // 고치지 않고 나온 사람에게 다 끝난 것처럼 말하지 않는다.
-                    if (cue.say === "call" && this.play.down) {
-                        this.say(UNFIXED, 6)
-                    } else this.say(...WORDS[cue.say])
+                    this.say(...this.words(cue.say))
             }
         }
         this.hud.showPath(this.guide.target !== null)
+    }
+
+    /** 경기장을 덜 마치고 나온 사람에게 다 끝난 것처럼 말하지 않는다. */
+    private words(say: Say): readonly [Line, number] {
+        const left = say === "call" || say === "all" ? this.leftover : null
+        return left ? [left, REMIND] : WORDS[say]
+    }
+
+    private get leftover(): Line | null {
+        if (this.play.down) return UNFIXED
+        return this.play.begun ? UNFINISHED : null
+    }
+
+    /**
+     * 경기장에 들어오고 나가는 것을 살핀다. 속도 때문에 밀려 나오기 쉬우므로, 덜 마치고
+     * 나올 때마다 알린다. 다른 곳으로 길을 켜고 나왔으면 떠나려는 것이니 말하지 않는다.
+     */
+    private watchArena(): void {
+        const inside = this.play.here
+        this.play.visit(this.ship)
+        if (!inside || this.play.here || this.guide.target !== null) return
+        const left = this.leftover
+        if (left) this.say(left, REMIND)
     }
 
     /** 길을 켜거나 끈다. 바다에서 끄면 갈 곳이 보이지 않으므로 다시 켜는 법을 알린다. */
