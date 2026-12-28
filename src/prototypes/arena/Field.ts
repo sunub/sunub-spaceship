@@ -319,6 +319,7 @@ export class Field implements IGameObject {
         }
         window.addEventListener("keydown", (event) => {
             if (event.repeat || this.hud.busy || !this.started) return
+            if (event.metaKey || event.ctrlKey || event.altKey) return
             if (event.code === "KeyG") this.call()
             if (event.code === "KeyE" && this.play.here) this.play.act()
         })

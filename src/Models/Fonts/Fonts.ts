@@ -18,6 +18,7 @@ import {
     SRGBColorSpace,
 } from "three/webgpu"
 import { MeshDefaultMaterial } from "@/Materials/MeshDefaultMaterial"
+import { twice } from "@/utils/twice"
 
 type FontColorValue = string | number | Color
 type FontDirection = "ltr" | "rtl" | "tb"
@@ -358,7 +359,9 @@ function buildCssText(text: string, options: FontBuildOptions): Group {
 async function loadGeometryFont(fontUrl: string): Promise<Font> {
     if (fontUrl.endsWith(".zip")) {
         fileLoader.setResponseType("arraybuffer")
-        const data = (await fileLoader.loadAsync(fontUrl)) as ArrayBuffer
+        const data = (await twice(() =>
+            fileLoader.loadAsync(fontUrl),
+        )) as ArrayBuffer
         const zip = unzipSync(new Uint8Array(data))
         const fontEntry = Object.keys(zip).find((entryName) =>
             entryName.endsWith(".typeface.json"),
@@ -374,7 +377,7 @@ async function loadGeometryFont(fontUrl: string): Promise<Font> {
         return fontLoader.parse(json)
     }
 
-    return fontLoader.loadAsync(fontUrl)
+    return twice(() => fontLoader.loadAsync(fontUrl))
 }
 
 function createSolidMaterial(

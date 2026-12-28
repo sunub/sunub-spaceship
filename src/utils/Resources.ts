@@ -19,6 +19,7 @@ import type { Rendering } from "@/core/Rendering.js"
 import type { IResourceService } from "@/Services/IResouceService.js"
 import { HDRLoader } from "./HDRLoader.js"
 import { PerformanceTracker } from "./PerformanceTracker.js"
+import { twice } from "./twice.js"
 
 export type LoaderType =
     | "gltfModel"
@@ -170,24 +171,7 @@ export class Resources implements IResourceService {
                         name,
                         type,
                         path,
-                        () =>
-                            new Promise((resolve, reject) => {
-                                if (type === "cubeTexture") {
-                                    loader.load(
-                                        [path],
-                                        resolve,
-                                        undefined,
-                                        reject,
-                                    )
-                                } else {
-                                    loader.load(
-                                        path,
-                                        resolve,
-                                        undefined,
-                                        reject,
-                                    )
-                                }
-                            }),
+                        () => this.fetchFile(loader, type, path),
                         options.resourcePhase,
                     )
 
@@ -219,6 +203,24 @@ export class Resources implements IResourceService {
 
         await Promise.all(Array.from({ length: maxConcurrency }, loadSingle))
         return loadedResources
+    }
+
+    private fetchFile(
+        loader: any,
+        type: LoaderType,
+        path: string,
+    ): Promise<any> {
+        return twice(
+            () =>
+                new Promise((resolve, reject) => {
+                    loader.load(
+                        type === "cubeTexture" ? [path] : path,
+                        resolve,
+                        undefined,
+                        reject,
+                    )
+                }),
+        )
     }
 
     private yieldToBrowser(mode: ResourceYieldMode): Promise<void> {
@@ -298,24 +300,7 @@ export class Resources implements IResourceService {
                             name,
                             type,
                             path,
-                            () =>
-                                new Promise((resolve, reject) => {
-                                    if (type === "cubeTexture") {
-                                        loader.load(
-                                            [path],
-                                            resolve,
-                                            undefined,
-                                            reject,
-                                        )
-                                    } else {
-                                        loader.load(
-                                            path,
-                                            resolve,
-                                            undefined,
-                                            reject,
-                                        )
-                                    }
-                                }),
+                            () => this.fetchFile(loader, type, path),
                             options.resourcePhase,
                         )
 
