@@ -293,12 +293,6 @@ export class Audio {
         }
     }
 
-    /** 이번에만 소리 없이 시작한다. 다음에 올 때까지 저장하지는 않는다. */
-    public startSilent() {
-        Howler.mute(true)
-        this.mute.active = true
-    }
-
     public muteActivate() {
         if (this.mute.active) return
 

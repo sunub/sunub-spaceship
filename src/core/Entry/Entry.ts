@@ -20,6 +20,8 @@ export class Entry extends EventEmitter {
     public loadingAnimation!: LoadingAnimation
     private gameLoader!: HTMLProgressElement | null
     private loadingPercentage!: HTMLParagraphElement | null
+    private assetsRemainingLabel!: HTMLParagraphElement | null
+    private assetsLoadedCount!: HTMLParagraphElement | null
     private loadingText!: HTMLParagraphElement | null
     private _sceneObjects: Array<ResourceModel> = []
     private pendingProgress: { current: number; total: number } | null = null
@@ -35,37 +37,31 @@ export class Entry extends EventEmitter {
         super()
     }
 
-    /** 소리 없이 들어가기를 누르면 callback이 true를 받는다. */
-    public enableStartButton(callback: (quiet: boolean) => Promise<void>) {
+    public enableStartButton(callback: () => Promise<void>) {
         const button = document.getElementById("entry-button")
-        const quiet = document.getElementById("entry-quiet")
         if (button) {
             button.removeAttribute("disabled")
-            quiet?.removeAttribute("disabled")
             // 파일을 다 받은 뒤에도 준비가 더 있다. 누를 수 있게 된 다음에 알린다.
             const text = document.getElementById("loading-txt")
-            if (text) text.innerText = "준비됐습니다"
+            if (text) text.innerText = "Ready to Launch"
             document
                 .getElementById("loading-zone")
                 ?.setAttribute("aria-busy", "false")
 
             if (process.env.NODE_ENV === "development") {
-                this.startDevelopmentMode(() => callback(false))
+                this.startDevelopmentMode(callback)
                 return
             }
 
-            const enter = async (silent: boolean) => {
+            button.addEventListener("click", async () => {
                 button.setAttribute("disabled", "true")
-                quiet?.setAttribute("disabled", "true")
                 try {
-                    await callback(silent)
+                    await callback()
                 } catch (error) {
                     console.error(error)
                     await showFailure(true)
                 }
-            }
-            button.addEventListener("click", () => enter(false))
-            quiet?.addEventListener("click", () => enter(true))
+            })
         }
     }
 
@@ -96,6 +92,16 @@ export class Entry extends EventEmitter {
                 "loading-percentage",
             ) as HTMLParagraphElement
         }
+        if (!this.assetsRemainingLabel) {
+            this.assetsRemainingLabel = document.getElementById(
+                "assets-remaining-label",
+            ) as HTMLParagraphElement
+        }
+        if (!this.assetsLoadedCount) {
+            this.assetsLoadedCount = document.getElementById(
+                "assets-loaded-count",
+            ) as HTMLParagraphElement
+        }
         const { current, total } = this.pendingProgress ?? {
             current: 0,
             total: 0,
@@ -110,6 +116,14 @@ export class Entry extends EventEmitter {
 
         if (this.loadingPercentage) {
             this.loadingPercentage.innerText = `${percent}%`
+        }
+
+        if (this.assetsRemainingLabel) {
+            this.assetsRemainingLabel.innerText = `Assets Remaining: ${total - current}`
+        }
+
+        if (this.assetsLoadedCount) {
+            this.assetsLoadedCount.innerText = `${current}/${total}`
         }
 
         if (current >= total) {
@@ -146,7 +160,7 @@ export class Entry extends EventEmitter {
         }
 
         if (this.loadingText) {
-            this.loadingText.innerText = "들어가는 중"
+            this.loadingText.innerText = "Preparing Launch"
         }
     }
 

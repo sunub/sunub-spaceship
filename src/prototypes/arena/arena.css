@@ -44,7 +44,6 @@ body {
     user-select: none;
 }
 
-.entry-screen,
 .tools,
 .line,
 .places,
@@ -53,14 +52,13 @@ body {
     font-synthesis: none;
 }
 
-:is(.entry-screen, .tools, .line, .places, .record)
-    :is(h2, h3, p, ul, dl, dd, figure) {
+:is(.tools, .line, .places, .record) :is(h2, h3, p, ul, dl, dd, figure) {
     margin: 0;
     padding: 0;
     font-weight: 400;
 }
 
-:is(.entry-screen, .tools, .line, .places, .record) :focus-visible {
+:is(.tools, .line, .places, .record) :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 4px;
 }
@@ -404,23 +402,8 @@ body:has(dialog[open]) :is(.tools, .line) {
     outline: none;
 }
 
-/* 방문자가 열었으면 돌아가는 단추를, 3D가 멈췄으면 까닭을 보인다. */
-.failed:not([data-list]) .back,
-.failed[data-list] :is(.reason, #failed-advice) {
-    display: none;
-}
-
 .failed > div {
     padding-top: clamp(64px, 12vh, 128px);
-}
-
-/* 직접 연 때에는 장소를 고르는 창과 같은 자리에서 시작한다. */
-.failed[data-list] > div {
-    padding-top: 28px;
-}
-
-.failed[data-list] h1 {
-    margin-top: clamp(12px, 4.4vh, 56px);
 }
 
 .failed h1 {
@@ -651,5 +634,22 @@ body:has(dialog[open]) :is(.tools, .line) {
     .line,
     .veil {
         transition: none;
+    }
+}
+
+/* 고대비 화면은 바탕색을 지운다. 단추의 테두리와 선을 시스템 색으로 다시 그린다. */
+@media (forced-colors: active) {
+    .button {
+        border: 1px solid ButtonText;
+    }
+
+    .volume-input {
+        forced-color-adjust: none;
+        background:
+            linear-gradient(CanvasText, CanvasText) center / 100% 2px no-repeat;
+    }
+
+    .volume-input::-webkit-slider-thumb {
+        background: Highlight;
     }
 }
