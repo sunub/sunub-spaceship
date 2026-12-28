@@ -449,31 +449,31 @@ body:has(dialog[open]) :is(.tools, .line) {
     opacity: 1;
 }
 
-@media (max-width: 640px) {
-    .line,
-    .line.title {
+/* 안내 문구가 단추와 한 줄에 들어가지 않는 너비에서는 문구를 단추 위로 올린다. */
+@media (max-width: 960px) {
+    .line {
         bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px);
     }
 
-    .line.title {
-        align-items: center;
-        text-align: center;
-    }
-
     .tools {
+        right: var(--edge);
         bottom: max(20px, env(safe-area-inset-bottom));
     }
 
-    /* 좁은 화면에서는 안내 문구와 겹치지 않게 단추 옆에 둔다. */
+    /* 가는 곳은 올라간 문구와 겹치지 않게 단추 옆에 둔다. */
     .tools .goal {
         position: static;
         order: 1;
         margin-left: auto;
         line-height: 44px;
     }
+}
 
-    .tools {
-        right: var(--edge);
+@media (max-width: 640px) {
+    .line.title {
+        bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px);
+        align-items: center;
+        text-align: center;
     }
 
     #line-note {
