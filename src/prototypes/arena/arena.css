@@ -1,0 +1,519 @@
+/* 화면 규칙은 islands.css와 같다. 빛나는 것은 3D에 맡기고, 글자와 단추는 흰색과 가는 선만 쓴다. */
+
+@font-face {
+    font-family: "Pretendard";
+    font-weight: 600 700;
+    font-display: swap;
+    src: url("/fonts/Pretendard-Strong.arena.woff2") format("woff2");
+}
+
+:root {
+    color-scheme: dark;
+    --night: #07061a;
+    --ink: #ffffff;
+    --ink-soft: rgb(255 255 255 / 0.78);
+    --rule: rgb(255 255 255 / 0.2);
+    --rule-strong: rgb(255 255 255 / 0.42);
+    --edge: clamp(20px, 3.4vw, 48px);
+    /* 밝은 나무와 수정 위에서도 글자가 읽히게 뒤를 눌러 주는 그늘 */
+    --under:
+        0 0 2px rgb(7 6 26 / 0.95), 0 0 5px rgb(7 6 26 / 0.9), 0 0 12px
+        rgb(7 6 26 / 0.85), 0 1px 22px rgb(7 6 26 / 0.8);
+}
+
+body {
+    word-break: keep-all;
+}
+
+.tools,
+.line,
+.places,
+.record {
+    font-family: "Pretendard", system-ui, sans-serif;
+    font-synthesis: none;
+}
+
+:is(.tools, .line, .places, .record) :is(h2, h3, p, ul, dl, dd, figure) {
+    margin: 0;
+    padding: 0;
+    font-weight: 400;
+}
+
+:is(.tools, .line, .places, .record) :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+}
+
+:is(.tools, .line, .places, .record) [hidden] {
+    display: none;
+}
+
+/* ---------- 단추 ---------- */
+
+.quiet {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+    line-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 7px;
+    cursor: pointer;
+}
+
+.quiet:hover {
+    text-decoration-color: var(--ink);
+}
+
+.quiet kbd {
+    display: inline-block;
+    min-width: 22px;
+    margin-left: 4px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+    font: inherit;
+    font-size: 13px;
+    line-height: 20px;
+    text-align: center;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 28px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--ink);
+    color: var(--night);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button kbd {
+    min-width: 22px;
+    margin-left: 10px;
+    border: 1px solid rgb(7 6 26 / 0.35);
+    border-radius: 4px;
+    font: inherit;
+    font-size: 13px;
+    line-height: 20px;
+    text-align: center;
+}
+
+.button:hover {
+    background: #dcdff5;
+}
+
+/* ---------- 늘 보이는 것 ---------- */
+
+.tools {
+    position: fixed;
+    z-index: 40;
+    bottom: max(30px, env(safe-area-inset-bottom));
+    left: var(--edge);
+    display: flex;
+    gap: 28px;
+    text-shadow: var(--under);
+    transition: opacity 0.5s;
+}
+
+/* 길이 이어진 곳. 길이 켜져 있는 동안 늘 보인다. */
+.goal {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    color: var(--ink-soft);
+    font-size: 17px;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.goal b {
+    margin-left: 6px;
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* 땅을 내다볼 때 가는 곳 위에 뜨는 이름 */
+.goal-sign {
+    margin: 0;
+    color: var(--ink);
+    font-family: "Pretendard", system-ui, sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-shadow: var(--under);
+    white-space: nowrap;
+}
+
+.line {
+    position: fixed;
+    z-index: 40;
+    right: var(--edge);
+    bottom: max(44px, env(safe-area-inset-bottom));
+    left: var(--edge);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    text-shadow: var(--under);
+    pointer-events: none;
+    transition:
+        opacity 0.18s,
+        transform 0.35s;
+}
+
+.line[data-shown="false"] {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+#line-text {
+    font-size: clamp(24px, 2.4vw, 34px);
+    line-height: 1.35;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+#line-note {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 17px;
+    line-height: 1.55;
+    text-wrap: balance;
+}
+
+/* 땅이 나타날 때의 제목 */
+.line.title {
+    bottom: clamp(120px, 17vh, 180px);
+    align-items: flex-start;
+    text-align: left;
+}
+
+.line.title #line-text {
+    font-family: "Cinzel", serif;
+    font-size: clamp(56px, 8vw, 116px);
+    line-height: 1.05;
+    letter-spacing: 0.04em;
+}
+
+.line.title #line-note {
+    margin-top: 10px;
+    font-size: clamp(17px, 1.5vw, 21px);
+}
+
+.line .button {
+    margin-top: 20px;
+    text-shadow: none;
+}
+
+.line[data-shown="true"] .button {
+    pointer-events: auto;
+}
+
+body:not([data-stage="ready"]) :is(.tools, .line) {
+    opacity: 0;
+    visibility: hidden;
+}
+
+/* 창을 읽는 동안에는 뒤의 글자와 단추를 치운다. */
+body:has(dialog[open]) :is(.tools, .line) {
+    opacity: 0;
+}
+
+/* 기존 이름표의 상자와 청록 테두리 대신 글자와 가는 선만 남긴다. */
+.zone-label,
+.zone-label:hover,
+.zone-label.is-active {
+    padding: 6px 4px;
+    border: 0;
+    background: none;
+    font-family: "Pretendard", system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 7px;
+    text-shadow: var(--under);
+    transition: opacity 0.4s;
+}
+
+/* 와 있는 곳의 이름과 여는 방법은 화면 아래에서 말해 준다. */
+.zone-label.is-active {
+    visibility: hidden;
+}
+
+.zone-label:hover {
+    text-decoration-color: var(--ink);
+}
+
+/* 소리 크기는 오른쪽 위의 단추를 누르면 나온다. 늘 띄워 두지 않는다. */
+.audio-status-display {
+    display: none;
+}
+
+/* 누르는 키는 바닥의 그림과 안내 문구가 알려 준다. */
+.control-group {
+    --control-group-opacity: 0;
+    --control-group-visibility: hidden;
+}
+
+.distant .zone-label {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 문 위의 비율과 배당 */
+.sign {
+    margin: 0;
+    color: var(--ink);
+    font-size: 20px;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    text-shadow: var(--under);
+    white-space: nowrap;
+}
+
+/* ---------- 장소 ---------- */
+
+.places,
+.record {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.7;
+    overflow-y: auto;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+}
+
+.places::backdrop {
+    background: rgb(7 6 26 / 0.9);
+}
+
+.places > div {
+    width: min(720px, 100%);
+    margin: 0 auto;
+    padding: clamp(64px, 12vh, 128px) var(--edge) 64px;
+}
+
+.places h2 {
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+}
+
+.places ul {
+    margin: 32px 0 28px;
+    list-style: none;
+}
+
+.places li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 24px;
+    align-items: center;
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
+}
+
+.places li:last-child {
+    border-bottom: 1px solid var(--rule);
+}
+
+.places h3 {
+    font-size: 22px;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+}
+
+.places li p {
+    grid-column: 1;
+    color: var(--ink-soft);
+}
+
+.places li div {
+    display: flex;
+    grid-area: 1 / 2 / 3;
+    gap: 22px;
+}
+
+/* ---------- 기록 ---------- */
+
+.record {
+    width: min(560px, 100%);
+    margin-left: auto;
+    background: rgb(7 6 26 / 0.94);
+}
+
+.record::backdrop {
+    background: rgb(7 6 26 / 0.3);
+}
+
+.record > div {
+    padding: 28px clamp(24px, 4vw, 52px) 64px;
+}
+
+.record h2 {
+    margin-top: 28px;
+    font-size: clamp(40px, 4.4vw, 56px);
+    line-height: 1.15;
+    letter-spacing: -0.045em;
+}
+
+.record .about {
+    margin-top: 12px;
+    font-size: 20px;
+    line-height: 1.5;
+}
+
+.record :is(.role, figcaption) {
+    color: var(--ink-soft);
+}
+
+.record .role {
+    margin-top: 6px;
+}
+
+.record dl {
+    margin: 36px 0;
+}
+
+.record dl div {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: 16px;
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+}
+
+.record dt {
+    color: var(--ink-soft);
+}
+
+.record img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+}
+
+.record figcaption {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.record .button {
+    margin-top: 32px;
+}
+
+.record .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    align-items: baseline;
+}
+
+/* ---------- 바로 가기 ---------- */
+
+.veil {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    background: var(--night);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+
+.veil[data-shown="true"] {
+    opacity: 1;
+}
+
+@media (max-width: 640px) {
+    .line,
+    .line.title {
+        bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px);
+    }
+
+    .line.title {
+        align-items: center;
+        text-align: center;
+    }
+
+    .tools {
+        bottom: max(20px, env(safe-area-inset-bottom));
+    }
+
+    /* 좁은 화면에서는 안내 문구와 겹치지 않게 단추 옆에 둔다. */
+    .tools .goal {
+        position: static;
+        order: 1;
+        margin-left: auto;
+        line-height: 44px;
+    }
+
+    .tools {
+        right: var(--edge);
+    }
+
+    #line-note {
+        font-size: 16px;
+    }
+
+    .sign {
+        font-size: 17px;
+    }
+
+    .places li {
+        grid-template-columns: 1fr;
+    }
+
+    .places li div {
+        grid-area: auto;
+    }
+
+    .quiet kbd,
+    .button kbd {
+        display: none;
+    }
+}
+
+@media (max-width: 370px) {
+    .goal span {
+        display: none;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .quiet kbd,
+    .button kbd {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .line,
+    .veil {
+        transition: none;
+    }
+}
