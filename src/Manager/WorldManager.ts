@@ -67,7 +67,7 @@ export class WorldManager implements IWorldManager {
             new ImagePlane(sceneManager, resourcesManager, {
                 textureName: "wasdIconTexture",
                 name: "FloorWasdIcon",
-                position: new Vector3(-2.65, 0.08, -4.5),
+                position: new Vector3(-0.15, 0.08, -8.5),
                 rotation: new Euler(-Math.PI / 2, 0, 0),
                 width: 3.35,
                 renderOrder: 980,
@@ -77,7 +77,7 @@ export class WorldManager implements IWorldManager {
             new ImagePlane(sceneManager, resourcesManager, {
                 textureName: "mobileTouchMoveIconTexture",
                 name: "FloorWasdIcon",
-                position: new Vector3(2.65, 0.08, -4.5),
+                position: new Vector3(5.15, 0.08, -8.5),
                 rotation: new Euler(-Math.PI / 2, 0, 0),
                 width: 3.15,
                 renderOrder: 980,
@@ -87,7 +87,7 @@ export class WorldManager implements IWorldManager {
             new Text(sceneManager, {
                 text: "controls",
                 name: "FloorKeyboardPrompt",
-                position: new Vector3(-0.25, 0.08, -6.75),
+                position: new Vector3(2.25, 0.08, -10.75),
                 rotation: new Euler(-Math.PI / 2, 0, 0),
                 fontOptions: {
                     size: 1,
@@ -98,7 +98,7 @@ export class WorldManager implements IWorldManager {
             new Text(sceneManager, {
                 text: "or",
                 name: "FloorKeyboardPrompt",
-                position: new Vector3(0.15, 0.08, -3.75),
+                position: new Vector3(2.65, 0.08, -7.75),
                 rotation: new Euler(-Math.PI / 2, 0, 0),
                 fontOptions: {
                     size: 1,

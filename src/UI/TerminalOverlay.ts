@@ -81,12 +81,16 @@ export class TerminalOverlay {
 						</p>
 					</div>
 
-					<div class="specs-wrapper">
+					${
+                        project.tags.length > 0
+                            ? `<div class="specs-wrapper">
 						<h3 class="specs-label">System Specifications</h3>
 						<div class="tags-container">
                             ${project.tags.map((tag) => `<span class="tag tag-default">${tag}</span>`).join("")}
 						</div>
-					</div>
+					</div>`
+                            : ""
+                    }
 
 				    <div class="grow"></div>
 
@@ -100,7 +104,9 @@ export class TerminalOverlay {
 							</span>
 							Back to Flight
 						</button>
-						<button type="button" class="btn btn-launch">
+						${
+                            project.url
+                                ? `<button type="button" class="btn btn-launch">
 							<span
 								class="material-symbols-outlined"
 								style="font-size: 1.5rem; animation: pulse 2s infinite;"
@@ -108,7 +114,9 @@ export class TerminalOverlay {
 								rocket
 							</span>
 							Launch Project
-						</button>
+						</button>`
+                                : ""
+                        }
 					</div>
 				</div>
 			</div>

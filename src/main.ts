@@ -2,6 +2,7 @@ import "reflect-metadata"
 import { GAME_CONTEXT } from "./core/DI/DITypes"
 import { DIContainer } from "./core/DI/inversify.config"
 import type { GameBootstrapper } from "./core/GameBootstrapper"
+import { addVoyage } from "./prototypes/arena/main"
 import { PerformanceTracker } from "./utils/PerformanceTracker"
 
 const isTruthy = (value: string | null | undefined): boolean | null => {
@@ -51,6 +52,7 @@ const enableOrDisablePerformanceTracker = () => {
 
 const main = async () => {
     enableOrDisablePerformanceTracker()
+    addVoyage()
     const gameBootstrapper = DIContainer.get<GameBootstrapper>(
         GAME_CONTEXT.CORE.GameBootstrapper,
     )

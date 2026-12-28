@@ -32,20 +32,11 @@ export type ActionType =
     | "TurnRight"
     | "Interact"
 
-export interface TouchState {
+/** 터치나 마우스로 누르고 있는 지점. x, y는 -1~1 범위의 화면 좌표다. */
+export interface PointerPressState {
     isDown: boolean
     x: number
     y: number
-    screenX: number
-    screenY: number
-}
-
-export interface MouseState {
-    isDown: boolean
-    x: number
-    y: number
-    deltaX: number
-    deltaY: number
     screenX: number
     screenY: number
 }

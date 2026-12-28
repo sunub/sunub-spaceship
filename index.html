@@ -1,19 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>sun_ub's</title>
 
   <link rel="stylesheet" href="./src/style.css" />
   <link rel="stylesheet" href="./src/title.css" />
   <link rel="stylesheet" href="./src/button.css" />
   <link rel="stylesheet" href="./src/loadingIndicator.css" />
-  <link rel="stylesheet" href="./src/toastMessage.css" />
   <link rel="stylesheet" href="./src/audio.css" />
   <link rel="stylesheet" href="./src/terminalOverlay.css" />
+  <link rel="stylesheet" href="./src/zoneLabel.css" />
+  <link rel="stylesheet" href="./src/prototypes/arena/arena.css" />
   <link rel="stylesheet" media="print" onload="this.media='all'"
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=arrow_back,close,explore,graphic_eq,rocket,rocket_launch,volume_off,volume_up&display=swap" />
   <noscript>
@@ -22,7 +23,6 @@
   </noscript>
   <link rel="preload" fetchpriority="high" as="font" type="font/woff2" crossorigin
     href="/fonts/cinzel-variable.woff2" />
-
 </head>
 
 <body>
@@ -112,32 +112,69 @@
     </div>
   </div>
 
-  <div class="notification-overlay hidden">
-    <div class="toast-wrapper" role="alert" aria-live="assertive">
-      <div class="toast-glow"></div>
-      <div class="toast-container organic-shape">
-        <div class="toast-overlay-gradient"></div>
-        <div class="toast-overlay-texture"></div>
+  <!-- 길 안내와 장소의 창. src/prototypes/arena/Hud.ts가 채운다. -->
+  <nav class="tools" aria-label="길 안내">
+    <p class="goal" id="goal" hidden><span>가는 곳</span> <b id="goal-name"></b></p>
+    <button type="button" class="quiet" id="path" aria-pressed="false"><span>길 보기</span> <kbd>G</kbd></button>
+    <button type="button" class="quiet" id="open-places" hidden>장소</button>
+    <button type="button" class="quiet" id="skip">바로 땅으로</button>
+  </nav>
 
-        <div class="toast-icon-wrapper">
-          <div class="icon-glow"></div>
-          <span class="material-symbols-outlined toast-icon">explore</span>
-        </div>
-
-        <div class="toast-content">
-          <div class="toast-header">
-            <span class="toast-label">System Alert</span>
-            <div class="toast-separator"></div>
-          </div>
-          <p class="toast-message"></p>
-        </div>
-
-        <button type="button" class="toast-close-btn" aria-label="Dismiss">
-          <div class="ember-dot"></div>
-        </button>
-      </div>
-    </div>
+  <div class="line" id="line" data-shown="false" aria-live="polite">
+    <p id="line-text"></p>
+    <p id="line-note" hidden></p>
+    <button type="button" class="button" id="line-act" hidden><span id="line-act-text"></span><kbd>E</kbd></button>
   </div>
+
+  <dialog class="places" id="places" aria-labelledby="places-title">
+    <div>
+      <h2 id="places-title">어디로 갈까요?</h2>
+      <ul id="place-list"></ul>
+      <button type="button" class="quiet" data-close>닫기</button>
+    </div>
+  </dialog>
+
+  <dialog class="record" id="record" aria-labelledby="record-title">
+    <div>
+      <button type="button" class="quiet" data-close>경기장으로 돌아가기</button>
+      <h2 id="record-title">Betting duck</h2>
+      <p class="about">승부를 예측해 코인을 걸고, 딴&nbsp;코인으로 오리를 모으는 서비스</p>
+      <p class="role">부스트캠프에서 4명이 함께 만들었습니다. 프런트엔드를 맡았습니다.</p>
+      <dl>
+        <div>
+          <dt>문제</dt>
+          <dd>화면을 옮길 때마다 실시간 연결이 끊기지 않고 쌓여 서버가 멈췄습니다.</dd>
+        </div>
+        <div>
+          <dt>한 일</dt>
+          <dd>프런트엔드 두 명이 맡아, 화면을 떠날 때 쓰던 연결을 끊고 상태도 처음으로 되돌리게 했습니다.</dd>
+        </div>
+        <!-- 결과는 정해지면 여기에 dt/dd로 넣는다. 빈칸은 방문자에게 보이지 않게 뺐다. -->
+      </dl>
+      <figure>
+        <img src="/images/islands/duck-bet.webp" width="832" height="892" loading="lazy" alt="두 선택지의 배당과 참가자 수, 53%와 47%로 나뉜 비율이 보이는 투표 화면" />
+        <figcaption>실제 투표 화면. 경기장은 이 화면을 본떴고, 문은 화면 이동을 빗댄 것입니다. 연결 개수는 체험을 위해 정한 숫자입니다.</figcaption>
+      </figure>
+      <a class="button" href="https://github.com/boostcampwm-2024/web14-betting-duck">GitHub</a>
+    </div>
+  </dialog>
+
+  <dialog class="record" id="visit" aria-labelledby="visit-title">
+    <div>
+      <button type="button" class="quiet" data-close>돌아가기</button>
+      <h2 id="visit-title"></h2>
+      <p class="about" id="visit-about"></p>
+      <dl id="visit-made">
+        <div>
+          <dt>쓴 도구</dt>
+          <dd id="visit-tools"></dd>
+        </div>
+      </dl>
+      <p class="links" id="visit-links"></p>
+    </div>
+  </dialog>
+
+  <div class="veil" id="veil" data-shown="false" aria-hidden="true"></div>
 
   <main id="project-terminal" class="main-content hidden"></main>
   <script type="module" src="/src/main.ts"></script>

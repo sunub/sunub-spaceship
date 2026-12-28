@@ -51,6 +51,7 @@ export default defineConfig({
 		rollupOptions: {
 			input: {
 				main: path.resolve(__dirname, "index.html"),
+				meadow: path.resolve(__dirname, "meadow.html"),
 			},
 			output: {
 				experimentalMinChunkSize: 30000,

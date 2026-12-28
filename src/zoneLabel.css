@@ -1,0 +1,64 @@
+.zone-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid rgba(0, 255, 255, 0.45);
+    border-radius: 0.6rem;
+    background: rgba(9, 9, 17, 0.72);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.zone-label:hover,
+.zone-label.is-active {
+    border-color: #00ffff;
+    background: rgba(9, 9, 17, 0.9);
+}
+
+.zone-label:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+.zone-label__hint {
+    display: none;
+    color: #00ffff;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.zone-label.is-active .zone-label__hint {
+    display: block;
+}
+
+.zone-label__hint kbd {
+    padding: 0 0.3rem;
+    border: 1px solid currentcolor;
+    border-radius: 0.2rem;
+    font-family: inherit;
+}
+
+.zone-label__hint-touch {
+    display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .zone-label__hint-key {
+        display: none;
+    }
+
+    .zone-label__hint-touch {
+        display: inline;
+    }
+}

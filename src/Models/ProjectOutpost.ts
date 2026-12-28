@@ -11,18 +11,25 @@ import {
     MeshBasicMaterial,
     MeshBasicNodeMaterial,
     TorusGeometry,
-    Vector3,
 } from "three/webgpu"
 import { GAME_CONTEXT } from "@/core/DI/DITypes"
 import type { EventBus } from "@/core/EventBus/EventBus"
 import { GameEvents } from "@/core/EventBus/EventBusType"
 import type { ProjectData } from "@/core/ProjectRegistry"
 import type { Audio } from "@/Environment/Audio"
-import type { IPhysicsService } from "@/Services/IPhysicsService"
 import type { ISceneManager } from "@/Services/ISceneManager"
 import type { IGameObject } from "../Services/IGameObject"
 import { ProjectHUD } from "../UI/ProjectHUD"
 import { TriggerRegion } from "./Area/TriggerRegion"
+
+/** 보이는 원과 진입 판정이 함께 쓰는 반지름 */
+const ZONE_RADIUS = 4.5
+const LABEL_HEIGHT = 4
+const IDLE_FLOOR_OPACITY = 0.1
+const ACTIVE_FLOOR_OPACITY = 0.2
+/** 활성화된 원이 판정 범위나 이웃 구역을 넘지 않을 만큼만 키운다. */
+const ACTIVE_SCALE = 1.05
+const PULSE_END_SCALE = 1.12
 
 @injectable()
 export class ProjectOutpost implements IGameObject {
@@ -46,8 +53,6 @@ export class ProjectOutpost implements IGameObject {
     constructor(
         @inject(GAME_CONTEXT.MANAGER.SceneManager)
         private readonly sceneManager: ISceneManager,
-        @inject(GAME_CONTEXT.SERVICE.PhysicsService)
-        private readonly physicsService: IPhysicsService,
         @inject(GAME_CONTEXT.CORE.Audio) private readonly audio: Audio,
         @inject(GAME_CONTEXT.CORE.EventBus) private readonly eventBus: EventBus,
     ) {}
@@ -67,16 +72,14 @@ export class ProjectOutpost implements IGameObject {
 
     private setupVisuals(): void {
         // 1. Floor Plane
-        const radius = 6
         const segments = 64
-        const planeGeo = new CircleGeometry(radius, segments)
+        const planeGeo = new CircleGeometry(ZONE_RADIUS, segments)
         const planeMat = new MeshBasicMaterial({
             color: 0x00ffff,
             transparent: true,
-            opacity: 0,
+            opacity: IDLE_FLOOR_OPACITY,
             side: DoubleSide,
             depthWrite: false,
-            depthTest: false,
         })
         this.floorPlane = new Mesh(planeGeo, planeMat)
         this.floorPlane.rotation.x = -Math.PI / 2
@@ -84,7 +87,7 @@ export class ProjectOutpost implements IGameObject {
         this.mesh.add(this.floorPlane)
 
         // 2. Idle Border
-        const borderGeo = new TorusGeometry(radius, 0.1, 16, 128)
+        const borderGeo = new TorusGeometry(ZONE_RADIUS, 0.1, 16, 128)
         const uBorderColor = uniform(new Color(0x00ffff))
         const uBorderOpacity = uniform(0.3)
         const uBorderIntensity = uniform(1.5)
@@ -92,7 +95,6 @@ export class ProjectOutpost implements IGameObject {
         const borderMat = new MeshBasicNodeMaterial()
         borderMat.transparent = true
         borderMat.depthWrite = false
-        borderMat.depthTest = false
         borderMat.colorNode = vec3(uBorderColor).mul(uBorderIntensity)
         borderMat.opacityNode = uBorderOpacity
 
@@ -104,22 +106,20 @@ export class ProjectOutpost implements IGameObject {
         this.startIdleAnimation(uBorderIntensity, uBorderOpacity)
 
         // 3. Pulse Geometry Cache
-        this.pulseGeometry = new TorusGeometry(6, 0.08, 16, 128)
+        this.pulseGeometry = new TorusGeometry(ZONE_RADIUS, 0.08, 16, 128)
     }
 
     private setupHUD(): void {
-        this.hud = new ProjectHUD(this.projectData)
+        this.hud = new ProjectHUD(this.projectData.title)
         this.mesh.add(this.hud.container)
-        this.hud.container.position.set(0, 5, 0)
+        this.hud.container.position.set(0, LABEL_HEIGHT, 0)
     }
 
     private setupTrigger(): void {
         this.trigger = new TriggerRegion(
             this.mesh.position.clone(),
-            new Vector3(12, 12, 12),
-            this.projectData.title,
-            0x00ffff,
-            false,
+            ZONE_RADIUS,
+            this.audio,
         )
     }
 
@@ -137,25 +137,17 @@ export class ProjectOutpost implements IGameObject {
             this.attachToScene()
         }
 
-        await this.trigger.initialize(
-            this.audio,
-            this.physicsService,
-            this.sceneManager,
-        )
-
         this.trigger.on("enter", () => {
             console.log(`[ProjectOutpost] Enter: ${this.projectData.title}`)
             this.animateTransition(true)
-            this.hud.show()
-            this.hud.setInteractionReady(true)
+            this.hud.setActive(true)
             this.startPulseEffect()
         })
 
         this.trigger.on("exit", () => {
             console.log(`[ProjectOutpost] Exit: ${this.projectData.title}`)
             this.animateTransition(false)
-            this.hud.hide()
-            this.hud.setInteractionReady(false)
+            this.hud.setActive(false)
             this.stopPulseEffect()
         })
 
@@ -200,15 +192,18 @@ export class ProjectOutpost implements IGameObject {
     private animateTransition(isEnter: boolean) {
         if (isEnter) {
             gsap.to(this.floorPlane.scale, {
-                x: 1.2,
-                y: 1.2,
+                x: ACTIVE_SCALE,
+                y: ACTIVE_SCALE,
                 duration: 0.6,
                 ease: "power2.out",
             })
-            gsap.to(this.floorPlane.material, { opacity: 0.15, duration: 0.6 })
+            gsap.to(this.floorPlane.material, {
+                opacity: ACTIVE_FLOOR_OPACITY,
+                duration: 0.6,
+            })
             gsap.to(this.idleBorderMesh.scale, {
-                x: 1.2,
-                y: 1.2,
+                x: ACTIVE_SCALE,
+                y: ACTIVE_SCALE,
                 duration: 0.6,
                 ease: "power2.out",
             })
@@ -219,7 +214,10 @@ export class ProjectOutpost implements IGameObject {
                 duration: 0.4,
                 ease: "power2.in",
             })
-            gsap.to(this.floorPlane.material, { opacity: 0, duration: 0.4 })
+            gsap.to(this.floorPlane.material, {
+                opacity: IDLE_FLOOR_OPACITY,
+                duration: 0.4,
+            })
             gsap.to(this.idleBorderMesh.scale, {
                 x: 1,
                 y: 1,
@@ -266,7 +264,7 @@ export class ProjectOutpost implements IGameObject {
         ring.rotation.x = -Math.PI / 2
         ring.position.set(0, 0, 0)
         ring.renderOrder = 999
-        ring.scale.set(1.2, 1.2, 1.2)
+        ring.scale.setScalar(ACTIVE_SCALE)
 
         this.mesh.add(ring)
 
@@ -279,8 +277,8 @@ export class ProjectOutpost implements IGameObject {
         })
 
         gsap.to(ring.scale, {
-            x: 1.3,
-            y: 1.3,
+            x: PULSE_END_SCALE,
+            y: PULSE_END_SCALE,
             duration: lifeTime,
             ease: "power1.out",
         })
@@ -321,8 +319,8 @@ export class ProjectOutpost implements IGameObject {
         return this.trigger.isActive
     }
 
-    update(deltaTime: number): void {
-        this.trigger.update(deltaTime)
+    update(_deltaTime: number): void {
+        this.trigger.update()
     }
 
     dispose(): void {

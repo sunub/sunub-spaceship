@@ -7,8 +7,7 @@ import type {
     ActionType,
     InputConfig,
     KeyboardKeys,
-    MouseState,
-    TouchState,
+    PointerPressState,
 } from "./types"
 
 type InputListener = (active: boolean) => void
@@ -23,11 +22,10 @@ export class InputManager {
         MoveBackward: ["KeyS", "ArrowDown"],
         TurnLeft: ["KeyA", "ArrowLeft"],
         TurnRight: ["KeyD", "ArrowRight"],
-        Interact: ["KeyE"],
+        Interact: ["KeyE", "Enter"],
     }
 
-    // 조이스틱용 (모바일 터치)
-    private touchState: TouchState = {
+    private touchState: PointerPressState = {
         isDown: false,
         x: 0,
         y: 0,
@@ -35,13 +33,10 @@ export class InputManager {
         screenY: 0,
     }
 
-    // 카메라용 (PC 마우스)
-    private mouseState: MouseState = {
+    private mouseState: PointerPressState = {
         isDown: false,
         x: 0,
         y: 0,
-        deltaX: 0,
-        deltaY: 0,
         screenX: 0,
         screenY: 0,
     }
@@ -107,9 +102,9 @@ export class InputManager {
         const { canvas } = this.domManager
 
         canvas.addEventListener("mousedown", (e) => {
-            if (this.isLocked) return
+            if (this.isLocked || e.button !== 0) return
             this.mouseState.isDown = true
-            this.updateMouseInfo(e, true)
+            this.updateMouseInfo(e)
         })
 
         window.addEventListener("mousemove", (e) => {
@@ -119,8 +114,6 @@ export class InputManager {
         window.addEventListener("mouseup", () => {
             if (this.isLocked) return
             this.mouseState.isDown = false
-            this.mouseState.deltaX = 0
-            this.mouseState.deltaY = 0
         })
     }
 
@@ -151,32 +144,29 @@ export class InputManager {
         }
     }
 
-    private updateMouseInfo(e: MouseEvent, isStart: boolean = false) {
-        const x = (e.clientX / window.innerWidth) * 2 - 1
-        const y = -(e.clientY / window.innerHeight) * 2 + 1
-
-        if (isStart) {
-            this.mouseState.deltaX = 0
-            this.mouseState.deltaY = 0
-        } else {
-            this.mouseState.deltaX = x - this.mouseState.x
-            this.mouseState.deltaY = y - this.mouseState.y
-        }
-
-        this.mouseState.x = x
-        this.mouseState.y = y
+    private updateMouseInfo(e: MouseEvent) {
+        this.mouseState.x = (e.clientX / window.innerWidth) * 2 - 1
+        this.mouseState.y = -(e.clientY / window.innerHeight) * 2 + 1
         this.mouseState.screenX = e.clientX
         this.mouseState.screenY = e.clientY
     }
 
     private setupEventListeners() {
-        window.addEventListener("keydown", (e) =>
-            this.handleKey(e.code as KeyboardKeys, true),
-        )
+        window.addEventListener("keydown", (e) => {
+            // 포커스된 버튼의 Enter는 그 버튼의 클릭으로만 처리한다.
+            if (e.code === "Enter" && e.target instanceof HTMLButtonElement) {
+                return
+            }
+            this.handleKey(e.code as KeyboardKeys, true)
+        })
         window.addEventListener("keyup", (e) =>
             this.handleKey(e.code as KeyboardKeys, false),
         )
-        window.addEventListener("blur", () => this.pressedKeys.clear())
+        window.addEventListener("blur", () => {
+            this.pressedKeys.clear()
+            this.mouseState.isDown = false
+            this.touchState.isDown = false
+        })
     }
 
     private handleKey(key: KeyboardKeys, isPressed: boolean) {
@@ -207,12 +197,9 @@ export class InputManager {
         return this.config[action].some((key) => this.pressedKeys.has(key))
     }
 
-    public getTouchState(): Readonly<TouchState> {
-        return this.touchState
-    }
-
-    public getMouseState(): Readonly<MouseState> {
-        return this.mouseState
+    /** 우주선이 향할 지점. 터치 중이면 터치를, 아니면 마우스를 따른다. */
+    public getPointerPress(): Readonly<PointerPressState> {
+        return this.touchState.isDown ? this.touchState : this.mouseState
     }
 
     public subscribe(action: ActionType, callback: InputListener) {

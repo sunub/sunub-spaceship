@@ -14,7 +14,6 @@ import {
 } from "three/webgpu"
 import { GAME_CONTEXT } from "@/core/DI/DITypes"
 import type { DOMManager } from "@/core/DOMManger"
-import type { InputManager } from "@/Inputs/InputManager"
 import type { Size } from "@/utils/Size"
 import type Time from "@/utils/Time"
 import { TweakPane } from "../../Debug/TweakPane"
@@ -98,9 +97,6 @@ export class Camera implements ICameraService {
         target: new Vector3(0, 0, 0),
     }
 
-    private isManualControlling: boolean = false
-    private mouseSensitivity: number = 20.0 // 감도 조절
-
     // --- Camera follow 관련 추가 ---
     private followTargetObject?: Object3D
     private followOffset: Vector3 = new Vector3(8, 30, 8)
@@ -125,8 +121,6 @@ export class Camera implements ICameraService {
         @inject(GAME_CONTEXT.UTILITY.Size) private size: Size,
         @inject(GAME_CONTEXT.UTILITY.Time) private time: Time,
         @inject(GAME_CONTEXT.MANAGER.DOMManager) private domManager: DOMManager,
-        @inject(GAME_CONTEXT.MANAGER.InputManager)
-        private inputManager: InputManager,
     ) {
         this.container = new Object3D()
         this.container.matrixAutoUpdate = false
@@ -203,17 +197,12 @@ export class Camera implements ICameraService {
         }
 
         if (this.mode === "follow" && this.followTargetObject) {
-            this.handleMouseInput()
-
             const targetPos = this.followTargetObject.getWorldPosition(
                 new Vector3(),
             )
 
-            // 수동 조작 중이 아닐 때만 타겟 위치로 Focus Point를 부드럽게 이동
-            if (!this.isManualControlling) {
-                // Focus Point(angle.target)가 우주선(targetPos)을 따라가게 함
-                this.angle.target.lerp(targetPos, this.followEasing)
-            }
+            // Focus Point(angle.target)가 우주선(targetPos)을 따라가게 함
+            this.angle.target.lerp(targetPos, this.followEasing)
 
             // 카메라 위치 계산: Focus Point + Offset
             // Offset은 고정되어 있지만, Focus Point가 이동하므로 카메라도 따라감
@@ -237,39 +226,6 @@ export class Camera implements ICameraService {
                 this.angle.target,
             )
         }
-    }
-
-    private handleMouseInput() {
-        const mouseState = this.inputManager.getMouseState()
-
-        if (mouseState.isDown) {
-            this.isManualControlling = true
-
-            // 1. 카메라의 Forward, Right 벡터 계산 (월드 기준, Y축 무시)
-            const forward = new Vector3()
-            this.instance.getWorldDirection(forward)
-            forward.y = 0
-            forward.normalize()
-
-            const right = new Vector3()
-            right.crossVectors(forward, new Vector3(0, 1, 0)).normalize()
-
-            // 2. 이동 벡터 계산
-            const sensitivity = this.mouseSensitivity
-
-            // 드래그 방향과 물체 이동 방향을 일치시킴 (Drag to move target)
-            // deltaX > 0 (오른쪽 드래그) -> right 방향 이동
-            // deltaY > 0 (위쪽 드래그) -> forward 방향 이동
-            const moveVector = new Vector3()
-                .addScaledVector(right, mouseState.deltaX * sensitivity)
-                .addScaledVector(forward, mouseState.deltaY * sensitivity)
-
-            this.angle.target.add(moveVector)
-        }
-    }
-
-    public stopManualControl() {
-        this.isManualControlling = false
     }
 
     public getFocusTarget(out: Vector3 = new Vector3()): Vector3 {
