@@ -3,7 +3,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    font-family: "Inter", sans-serif;
+    font-family: "Pretendard", sans-serif;
 }
 
 .loading-container {
@@ -82,8 +82,8 @@ progress:indeterminate::-moz-progress-bar {
 
 .loading-text {
     margin: 0;
-    font-size: 12px;
-    letter-spacing: 0.25em;
+    font-size: 14px;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     color: #e0e7ff;
     font-weight: 600;
@@ -92,8 +92,8 @@ progress:indeterminate::-moz-progress-bar {
 }
 
 .loading-percentage {
-    font-size: 10px;
-    font-family: monospace;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
     color: #c7d2fe;
     letter-spacing: 0.1em;
     line-height: 1;
@@ -104,8 +104,9 @@ progress:indeterminate::-moz-progress-bar {
     justify-content: space-between;
     width: 100%;
     padding: 0 0.25rem;
-    font-size: 10px;
-    letter-spacing: 0.1em;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: rgb(198, 203, 252);
     font-weight: 500;
@@ -118,5 +119,18 @@ progress:indeterminate::-moz-progress-bar {
     }
     50% {
         opacity: 0.5;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading-text,
+    progress:indeterminate::after,
+    progress:indeterminate::-webkit-progress-bar {
+        animation: none;
+    }
+
+    /* 다른 브라우저는 모르는 선택자라, 함께 적으면 위 규칙까지 버려진다. */
+    progress:indeterminate::-moz-progress-bar {
+        animation: none;
     }
 }

@@ -1,33 +1,6 @@
 :root {
-    --col-indigo: #6366f1;
-    --col-indigo-light: #818cf8;
-    --col-purple: #a855f7;
-    --col-purple-glow: #c084fc;
-    --col-cyan-glow: #22d3ee;
-    --col-glass-bg: rgba(30, 41, 59, 0.2);
-    --col-glass-border: rgba(255, 255, 255, 0.1);
     --grad-nebula: linear-gradient(to right, #6366f1, #c084fc, #c7d2fe);
     --shadow-glow: 0 0 12px rgba(192, 132, 252, 0.6);
-
-    --panel-content-right: 60px;
-    --panel-content-top: 0px;
-    --panel-content-padding: 6px 20px 6px 16px;
-
-    --slider-wrapper-width: 140px;
-    --slider-wrapper-height: 24px;
-
-    --panel-content-input-width: 100%;
-    --panel-content-input-height: 6px;
-    --panel-content-input-writing-mode: horizontal-tb;
-    --panel-content-input-gradient: linear-gradient(
-        to right,
-        var(--col-indigo) 0%,
-        var(--col-purple-glow) 55%,
-        rgba(51, 65, 85, 0.5) 55%,
-        rgba(51, 65, 85, 0.5) 100%
-    );
-
-    --volume-input-slider-direction: to right;
 
     --audio-system-transition-duration: 0.8s;
     --audio-system-transition-easing: cubic-bezier(0.16, 1, 0.3, 1);
@@ -127,221 +100,160 @@
     transition: width 0.1s linear;
 }
 
+.audio-panel .icon {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* 소리가 나지 않는 동안에는 접혀 있을 때도 그렇게 보인다. */
+.audio-panel:not(.silent) .icon-off,
+.audio-panel.silent .icon-on,
+.audio-panel:not(.expanded) .icon-close,
+.audio-panel.expanded .icon-sound {
+    display: none;
+}
+
+/* 밝은 나무 위에서도 읽히게 뒤를 어둡게 한다. */
+.panel-toggle-btn,
+.panel-content {
+    border: 1px solid rgb(255 255 255 / 0.42);
+    border-radius: 9999px;
+    background: rgb(7 6 26 / 0.72);
+    color: #ffffff;
+}
+
+.panel-toggle-btn,
+.mute-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    padding: 0;
+    cursor: pointer;
+}
+
 .panel-toggle-btn {
     width: 48px;
     height: 48px;
-    border-radius: 50%;
-
-    background: var(--col-glass-bg);
-    border: 1px solid var(--col-glass-border);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow:
-        0 4px 6px -1px rgba(0, 0, 0, 0.1),
-        0 2px 4px -1px rgba(0, 0, 0, 0.06);
-
-    color: #c7d2fe;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-    pointer-events: auto;
-    position: relative;
-    z-index: 2;
-}
-
-.panel-toggle-btn span {
-    font-size: 24px;
-    transition: transform 0.3s ease;
-}
-
-.panel-toggle-btn::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    border: 1px solid rgba(99, 102, 241, 0.3);
-    opacity: 0.2;
-    animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-@keyframes ping {
-    75%,
-    100% {
-        transform: scale(1.5);
-        opacity: 0;
-    }
+    transition: border-color 0.2s;
 }
 
 .panel-toggle-btn:hover {
-    background: rgba(30, 41, 59, 0.5);
-    color: #ffffff;
-    box-shadow: var(--shadow-glow);
-    text-shadow: 0 0 8px var(--col-indigo);
-    border-color: rgba(99, 102, 241, 0.5);
+    border-color: #ffffff;
 }
 
-.panel-toggle-btn:active {
-    transform: scale(0.95);
+.mute-btn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    transition: background-color 0.2s;
 }
 
-.panel-toggle-btn.close-mode {
-    color: #fca5a5;
-    background: rgba(30, 41, 59, 0.4);
-    border-color: rgba(248, 113, 113, 0.3);
+.mute-btn:hover {
+    background: rgb(255 255 255 / 0.14);
 }
 
-.panel-toggle-btn.close-mode:hover {
-    color: #fee2e2;
-    text-shadow: 0 0 8px #ef4444;
-    background: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.5);
+.audio-panel :focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
 }
 
 .panel-content {
+    position: absolute;
+    top: 0;
+    right: 60px;
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: var(--panel-content-padding);
-
-    background: var(--col-glass-bg);
-    border: 1px solid var(--col-glass-border);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: 24px;
-
-    position: absolute;
-    right: var(--panel-content-right);
-    top: var(--panel-content-top);
-
+    height: 48px;
+    padding: 0 20px 0 6px;
     opacity: 0;
-    transform: translate3d(20px, 0, 0) scale(0.95);
+    transform: translateX(12px);
     visibility: hidden;
-    pointer-events: none;
-
-    contain: layout paint;
-    backface-visibility: hidden;
-    perspective: 1000px;
-    will-change: transform, opacity;
-
     transition:
-        transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-        opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.4s var(--audio-system-transition-easing),
+        opacity 0.4s var(--audio-system-transition-easing),
         visibility 0.4s;
-
-    overflow: hidden;
-}
-
-.audio-panel.expanded {
-    border: none;
 }
 
 .audio-panel.expanded .panel-content {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
     visibility: visible;
-    pointer-events: auto;
-
-    box-shadow:
-        0 10px 25px -5px rgba(0, 0, 0, 0.1),
-        0 8px 10px -6px rgba(0, 0, 0, 0.1);
 }
 
-.mute-btn {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 50%;
-    color: var(--col-indigo-light);
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.mute-btn:hover {
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
-    box-shadow: 0 0 10px var(--col-indigo);
-}
-
-.slider-wrapper {
-    position: relative;
-    width: var(--slider-wrapper-width);
-    height: var(--slider-wrapper-height);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
+/* 보이는 선은 가늘어도 누를 수 있는 폭은 44px이다. */
 .volume-input {
-    writing-mode: var(--panel-content-input-writing-mode);
-
-    width: var(--panel-content-input-width);
-    height: var(--panel-content-input-height);
-    -webkit-appearance: none;
-    background: rgba(51, 65, 85, 0.5);
-    border-radius: 999px;
-    outline: none;
+    --line: linear-gradient(
+        to right,
+        #ffffff var(--fill, 50%),
+        rgb(255 255 255 / 0.3) var(--fill, 50%)
+    );
+    width: 140px;
+    height: 44px;
+    margin: 0;
+    appearance: none;
+    border-radius: 9999px;
+    background: var(--line) center / 100% 2px no-repeat;
     cursor: pointer;
-    position: relative;
-    z-index: 10;
+}
+
+.silent .volume-input {
+    opacity: 0.5;
 }
 
 .volume-input::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
     width: 16px;
     height: 16px;
-    background: #fff;
+    appearance: none;
+    border: 0;
     border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.9);
-    transition: transform 0.1s;
-}
-
-.volume-input:active::-webkit-slider-thumb {
-    transform: scale(1.25);
+    background: #ffffff;
 }
 
 .volume-input::-moz-range-thumb {
     width: 16px;
     height: 16px;
-    background: #fff;
-    border: none;
+    border: 0;
     border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.9);
-    transition: transform 0.1s;
+    background: #ffffff;
 }
 
+/* 좁은 화면에서는 아래로 펼친다. 막대는 위로 올릴수록 커진다. */
 @media screen and (max-width: 768px) {
-    :root {
-        --panel-content-right: 0px;
-        --panel-content-top: 60px;
-        --panel-content-padding: 16px 12px 16px 12px;
-
-        --panel-content-input-width: 6px;
-        --panel-content-input-height: 100%;
-        --panel-content-input-writing-mode: vertical-rl;
-        --panel-content-input-gradient: linear-gradient(
-            to right,
-            var(--col-indigo) 0%,
-            var(--col-purple-glow) 55%,
-            rgba(51, 65, 85, 0.5) 55%,
-            rgba(51, 65, 85, 0.5) 100%
-        );
-        --slider-wrapper-width: 24px;
-        --slider-wrapper-height: 140px;
-
-        --volume-input-slider-direction: to bottom;
+    .panel-content {
+        top: 60px;
+        right: 0;
+        flex-direction: column;
+        width: 48px;
+        height: auto;
+        padding: 2px 0 14px;
+        transform: translateY(-12px);
     }
 
+    .volume-input {
+        --line: linear-gradient(
+            to top,
+            #ffffff var(--fill, 50%),
+            rgb(255 255 255 / 0.3) var(--fill, 50%)
+        );
+        width: 44px;
+        height: 140px;
+        background-size: 2px 100%;
+        direction: rtl;
+        writing-mode: vertical-lr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .audio-panel,
     .panel-content {
-        flex-direction: column;
+        transition: none;
     }
 }

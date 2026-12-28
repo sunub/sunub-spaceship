@@ -140,6 +140,8 @@ const UNFINISHED: Line = {
     note: `돌아가서 문을 더 지나거나, ${ELSEWHERE}`,
 }
 const REMIND = 6
+/** 경기장을 나와도 방금 한 말은 이만큼 읽을 수 있게 둔다(초). */
+const READ = 2.5
 /** 안내할 차례가 되면 하는 말과, 보여 주는 시간(초). 0이면 다음 말까지 둔다. */
 const WORDS: Record<Say, readonly [Line, number]> = {
     follow: [{ text: "빛을 따라가 보세요", note: STEER }, 0],
@@ -250,6 +252,9 @@ export class Field implements IGameObject {
     private named: Target | null = null
     /** 남은 시간이 지나면 문구를 거둔다. 0이면 그대로 둔다. */
     private quiet = 0
+    /** 지금 보이는 말을 더 읽게 둘 시간(초)과, 그다음에 할 말 */
+    private unread = 0
+    private next: readonly [Line | null, number] | null = null
 
     private readonly focus = new Object3D()
     private readonly offset = FLY.clone()
@@ -561,15 +566,18 @@ export class Field implements IGameObject {
                 case "say":
                     // 경기장 안에서는 경기장의 말을 가리지 않는다.
                     if (this.play.here) break
-                    this.say(...this.words(cue.say))
+                    // 나오면서 하는 말은 경기장의 마지막 말을 읽고 난 다음에 한다.
+                    if (cue.say === "call" || cue.say === "all") {
+                        this.follow(...this.words(cue.say))
+                    } else this.say(...WORDS[cue.say])
             }
         }
         this.hud.showPath(this.guide.target !== null)
     }
 
     /** 경기장을 덜 마치고 나온 사람에게 다 끝난 것처럼 말하지 않는다. */
-    private words(say: Say): readonly [Line, number] {
-        const left = say === "call" || say === "all" ? this.leftover : null
+    private words(say: "call" | "all"): readonly [Line, number] {
+        const left = this.leftover
         return left ? [left, REMIND] : WORDS[say]
     }
 
@@ -585,9 +593,9 @@ export class Field implements IGameObject {
     private watchArena(): void {
         const inside = this.play.here
         this.play.visit(this.ship)
-        if (!inside || this.play.here || this.guide.target !== null) return
-        const left = this.leftover
-        if (left) this.say(left, REMIND)
+        if (!inside || this.play.here) return
+        const left = this.guide.target === null ? this.leftover : null
+        this.follow(left, left ? REMIND : 0)
     }
 
     /** 길을 켜거나 끈다. 바다에서 끄면 갈 곳이 보이지 않으므로 다시 켜는 법을 알린다. */
@@ -746,8 +754,8 @@ export class Field implements IGameObject {
      * 늘어나고 그곳에서 할 말도 지워진다.
      */
     private depart(): void {
+        if (this.at || this.play.here) this.say(null)
         this.play.leave()
-        if (this.at) this.say(null)
         this.at = null
     }
 
@@ -1079,12 +1087,27 @@ export class Field implements IGameObject {
     private say(line: Line | null, seconds = 0): void {
         this.hud.say(line)
         this.quiet = seconds
+        this.next = null
+        // 단추가 있는 말은 그 자리에서만 쓸모가 있으므로 붙들지 않는다.
+        this.unread = line && !line.action ? READ : 0
+    }
+
+    /** 방금 한 말을 읽을 시간을 준 다음에 말한다. */
+    private follow(line: Line | null, seconds = 0): void {
+        if (this.unread <= 0) {
+            this.say(line, seconds)
+            return
+        }
+        this.next = [line, seconds]
+        this.quiet = this.unread
     }
 
     private talk(delta: number): void {
+        this.unread -= delta
         if (this.quiet <= 0) return
         this.quiet -= delta
         if (this.quiet > 0) return
-        this.say(this.greeting())
+        const [line, seconds] = this.next ?? [this.greeting(), 0]
+        this.say(line, seconds)
     }
 }

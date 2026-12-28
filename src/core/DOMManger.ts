@@ -18,7 +18,8 @@ export class DOMManager implements IDOMService {
         if (!this.canvasElement) {
             console.error("Canvas element not found!")
         } else {
-            this.canvasElement.tabIndex = 0
+            // 조종은 창 전체에서 받는다. Tab으로 멈출 자리는 아니다.
+            this.canvasElement.tabIndex = -1
             this.canvasElement.style.outline = "none"
             this.canvasElement.focus()
         }

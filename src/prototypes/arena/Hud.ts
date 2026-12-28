@@ -63,30 +63,25 @@ export class Hud {
     private timer = 0
 
     constructor(private readonly events: HudEvents) {
-        this.act.addEventListener("click", () => {
-            // 초점이 남으면 다음에 누른 Enter가 이 단추를 다시 누른다.
-            this.act.blur()
-            events.onAct()
-        })
-        this.path.addEventListener("click", () => {
-            this.path.blur()
-            events.onPath()
-        })
+        for (const [button, run] of [
+            [this.act, () => events.onAct()],
+            [this.path, () => events.onPath()],
+            [this.skip, () => events.onSkip()],
+            [this.early, () => events.onRecord()],
+        ] as const) {
+            button.addEventListener("click", (event) => {
+                // 마우스로 누른 뒤 초점이 남으면, 다음에 누른 Enter가 이 단추를 다시 누른다.
+                // 키보드로 누른 때에는 창을 닫고 돌아올 자리이므로 남긴다.
+                if (event.detail) button.blur()
+                run()
+            })
+        }
         this.open.addEventListener("click", () => {
             for (const [id, line] of this.lines) {
                 const { line: about } = placeOf(id)
                 line.textContent = events.seen(id) ? `${about} (다녀옴)` : about
             }
             this.places.showModal()
-        })
-        this.skip
-            .addEventListener("click", () => {
-                this.skip.blur()
-                events.onSkip()
-            })
-        this.early.addEventListener("click", () => {
-            this.early.blur()
-            events.onRecord()
         })
         for (const dialog of [this.places, this.record, this.visit]) {
             // 창을 읽는 동안 누른 키가 우주선을 움직이지 않게 한다.
@@ -153,7 +148,6 @@ export class Hud {
     }
 
     showPath(on: boolean): void {
-        this.path.setAttribute("aria-pressed", String(on))
         const label = this.path.querySelector("span")
         if (label) label.textContent = on ? "길 끄기" : "길 보기"
     }

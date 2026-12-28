@@ -40,6 +40,12 @@ export class Entry extends EventEmitter {
         const button = document.getElementById("entry-button")
         if (button) {
             button.removeAttribute("disabled")
+            // 파일을 다 받은 뒤에도 준비가 더 있다. 누를 수 있게 된 다음에 알린다.
+            const text = document.getElementById("loading-txt")
+            if (text) text.innerText = "Ready to Launch"
+            document
+                .getElementById("loading-zone")
+                ?.setAttribute("aria-busy", "false")
 
             if (process.env.NODE_ENV === "development") {
                 this.startDevelopmentMode(callback)
@@ -90,12 +96,6 @@ export class Entry extends EventEmitter {
                 "assets-loaded-count",
             ) as HTMLParagraphElement
         }
-        if (!this.loadingText) {
-            this.loadingText = document.getElementById(
-                "loading-txt",
-            ) as HTMLParagraphElement
-        }
-
         const { current, total } = this.pendingProgress ?? {
             current: 0,
             total: 0,
@@ -123,9 +123,6 @@ export class Entry extends EventEmitter {
 
         if (current >= total) {
             this.loadingAnimation.setLoaded()
-            if (this.loadingText) {
-                this.loadingText.innerText = "Ready to Launch"
-            }
         }
     }
 

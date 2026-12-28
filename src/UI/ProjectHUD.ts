@@ -9,6 +9,8 @@ export class ProjectHUD {
         this.element = document.createElement("button")
         this.element.type = "button"
         this.element.className = "zone-label"
+        // 화면 밖에 있을 때에도 초점을 받으므로 뺀다. 키보드로는 "장소"와 E 키로 연다.
+        this.element.tabIndex = -1
         this.element.innerHTML = `
             <span class="zone-label__title"></span>
             <span class="zone-label__hint">
