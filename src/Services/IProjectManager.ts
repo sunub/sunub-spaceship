@@ -1,4 +1,4 @@
-import type { ProjectData } from "@/Manager/ProjectManager"
+import type { ProjectData } from "@/core/ProjectRegistry"
 import type { ProjectOutpost } from "@/Models/ProjectOutpost"
 
 export interface IProjectManager {

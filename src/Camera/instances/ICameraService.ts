@@ -26,7 +26,6 @@ export interface ICameraControllable {
         duration: number,
     ): Promise<void>
     updateTransition(deltaTime: number): void
-    stopManualControl(): void
 
     setFollowMode(target: Object3D, offset: Vector3, lerpSpeed: number): void
 }

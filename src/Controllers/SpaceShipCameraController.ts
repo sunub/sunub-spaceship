@@ -47,8 +47,6 @@ export class SpaceShipCameraController {
                 this._lerpSpeed,
             )
         }
-
-        this.camera.stopManualControl()
     }
 
     public async transitionToFollow(

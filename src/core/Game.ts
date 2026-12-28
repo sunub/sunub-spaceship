@@ -144,7 +144,7 @@ export class Game {
         }
 
         this.notification.show(
-            "WASD 조작키나 터치를 사용해 우주선을 조종하여 바닥이 빛나는 원이 있는 영역을 찾아보세요!",
+            "WASD 키나 화면을 길게 눌러 이동하고, 원 안에서 이름표를 눌러 보세요.",
             6000,
         )
         this.spaceShip.unlock()

@@ -215,7 +215,6 @@ export class SpaceShip extends ResourceModel {
 
         this.visualPivot.add(this.mesh)
         this.shipPivot.add(this.visualPivot)
-        this.shipPivot.rotateY(Math.PI / 2)
 
         this.modelGroup = this.shipPivot
 

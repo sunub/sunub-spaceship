@@ -252,7 +252,7 @@ export class JoyStick {
             return
         }
 
-        const inputState = this.inputManager.getTouchState()
+        const inputState = this.inputManager.getPointerPress()
 
         // 드래그 시작 로직
         if (inputState.isDown) {
