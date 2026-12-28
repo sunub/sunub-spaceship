@@ -18,6 +18,8 @@ export interface HudEvents {
     onSkip(): void
     /** 안내 문구 아래의 단추 */
     onAct(): void
+    /** Betting duck의 기록을 연다. */
+    onRecord(): void
     /** 이미 다녀온 곳인지 */
     seen(id: PlaceId): boolean
 }
@@ -49,8 +51,10 @@ export class Hud {
     private readonly goalName = need("goal-name")
     private readonly open = need<HTMLButtonElement>("open-places")
     private readonly skip = need<HTMLButtonElement>("skip")
+    private readonly early = need<HTMLButtonElement>("open-record")
     private readonly places = need<HTMLDialogElement>("places")
     private readonly record = need<HTMLDialogElement>("record")
+    private readonly recordClose = need("record-close")
     private readonly visit = need<HTMLDialogElement>("visit")
     private readonly veil = need("veil")
     private readonly lines = new Map<PlaceId, HTMLElement>()
@@ -80,6 +84,10 @@ export class Hud {
                 this.skip.blur()
                 events.onSkip()
             })
+        this.early.addEventListener("click", () => {
+            this.early.blur()
+            events.onRecord()
+        })
         for (const dialog of [this.places, this.record, this.visit]) {
             // 창을 읽는 동안 누른 키가 우주선을 움직이지 않게 한다.
             dialog.addEventListener("keydown", (event) =>
@@ -112,6 +120,11 @@ export class Hud {
     set crossing(on: boolean) {
         this.skip.hidden = !on
         this.open.hidden = on
+    }
+
+    /** 경기장을 다 마치기 전에도 기록을 열 수 있게 한다. 마친 뒤에는 가운데 단추가 연다. */
+    set recordable(on: boolean) {
+        this.early.hidden = !on
     }
 
     /** 땅을 멀리서 내다보는 동안에는 장소의 이름표를 감춘다. */
@@ -154,7 +167,11 @@ export class Hud {
         if (name) this.goalName.textContent = name
     }
 
-    openRecord(): void {
+    /** 경기장 밖에서도 열 수 있으므로, 닫으면 어디로 돌아가는지 맞춰 적는다. */
+    openRecord(inArena: boolean): void {
+        this.recordClose.textContent = inArena
+            ? "경기장으로 돌아가기"
+            : "돌아가기"
         if (!this.record.open) this.record.showModal()
     }
 
@@ -199,10 +216,15 @@ export class Hud {
             const line = document.createElement("p")
             this.lines.set(place.id, line)
             const doors = document.createElement("div")
-            for (const [label, run] of [
+            const ways: [string, () => void][] = [
                 ["길 보기", () => this.events.onLead(place.id)],
                 ["바로 가기", () => this.events.onJump(place.id)],
-            ] as const) {
+            ]
+            // 가지 않고도 작업물과 맡은 일을 바로 읽을 수 있게 한다.
+            if (place.id === "arena") {
+                ways.unshift(["기록 보기", () => this.events.onRecord()])
+            }
+            for (const [label, run] of ways) {
                 const button = document.createElement("button")
                 button.type = "button"
                 button.className = "quiet"

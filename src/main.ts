@@ -1,6 +1,7 @@
 import "reflect-metadata"
 import { GAME_CONTEXT } from "./core/DI/DITypes"
 import { DIContainer } from "./core/DI/inversify.config"
+import { showFailure } from "./core/Entry/failure"
 import type { GameBootstrapper } from "./core/GameBootstrapper"
 import { addVoyage } from "./prototypes/arena/main"
 import { PerformanceTracker } from "./utils/PerformanceTracker"
@@ -59,4 +60,7 @@ const main = async () => {
     await gameBootstrapper.run()
 }
 
-main().catch(console.error)
+main().catch((error) => {
+    console.error(error)
+    return showFailure()
+})

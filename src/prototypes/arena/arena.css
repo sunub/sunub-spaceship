@@ -356,6 +356,55 @@ body:has(dialog[open]) :is(.tools, .line) {
     gap: 22px;
 }
 
+/* ---------- 시작하지 못했을 때 ---------- */
+
+.failed {
+    position: fixed;
+    z-index: 60;
+    inset: 0;
+    background: var(--night);
+}
+
+.failed:focus {
+    outline: none;
+}
+
+.failed h1 {
+    margin: 0;
+    font-family: "Cinzel", serif;
+    font-size: clamp(44px, 6vw, 72px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: 0.04em;
+}
+
+.failed .reason {
+    margin-top: 28px;
+    font-size: clamp(24px, 2.4vw, 34px);
+    line-height: 1.35;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+#failed-advice {
+    margin-top: 6px;
+    color: var(--ink-soft);
+}
+
+.failed .button {
+    margin-top: 24px;
+}
+
+.failed ul {
+    margin-top: 48px;
+}
+
+.failed h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+}
+
 /* ---------- 기록 ---------- */
 
 .record {
@@ -482,6 +531,11 @@ body:has(dialog[open]) :is(.tools, .line) {
 
     .sign {
         font-size: 17px;
+    }
+
+    /* 가는 곳의 이름과 한 줄에 들어가지 않는다. 기록은 장소 목록에서도 열 수 있다. */
+    .tools:has(.goal:not([hidden])) #open-record {
+        display: none;
     }
 
     .places li {
