@@ -37,9 +37,8 @@ export async function showFailure(stopped = false): Promise<void> {
 
     const drawable = stopped || (await canDraw().catch(() => false))
     document.querySelector(".entry-screen")?.remove()
-    // 작업물을 글로 보고 있었다면 읽던 창은 두고, 그 자리에서 까닭을 알린다.
+    // index.html의 코드가 먼저 열었다면 읽던 창은 그대로 둔다.
     if (screen.hidden) clearStage()
-    screen.removeAttribute("data-list")
     screen.hidden = false
     // 화면 낭독기는 이미 보이는 자리의 글이 바뀔 때 알린다.
     const [what, how] = stopped

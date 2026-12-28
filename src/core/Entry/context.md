@@ -2,7 +2,7 @@
 
 ## 1. Role and Purpose
 - **Entry Domain Role**: Coordinates the initial loading scene, manages the asset loading progress UI, handles transition events (such as entering development mode or enabling the start button), and governs the fade-out/destruction sequence of the landing page screen.
-- **Asset Loading & Progress**: Watches asset progress and updates elements in the DOM (`game-loader`, `loading-percentage`, `loading-txt`). Once loaded, it triggers `LoadingAnimation.setLoaded()` and enables launching, with sound (`entry-button`) or without it (`entry-quiet`).
+- **Asset Loading & Progress**: Watches asset progress and updates elements in the DOM (`game-loader`, `loading-percentage`, `loading-txt`, `assets-remaining-label`, `assets-loaded-count`). Once loaded, it triggers `LoadingAnimation.setLoaded()` and enables launching (`entry-button`).
 - **Failure Screen**: `showFailure()` in `failure.ts` explains why the 3D view could not start or has stopped, and shows the works as text (`#failed`). An inline script in `index.html` handles that page's buttons, so it opens even when no module script arrives.
 - **3D Initialization**: Prepares the entry scene by setting up 3D models (`Planet`, `Atmosphere`, `AtmosphereLand`, `AtmosphereTreeLights`, `Background`, `LoadingAnimation`) under `src/core/Entry/model/` and updating them per frame.
 - **Disposal**: Cleanly disposes of DOM nodes with CSS transitions to avoid layout reflow spikes, notifying the GameLoop via `EventBus` using the event `GameEvents.ENTRY_DISPOSED`.

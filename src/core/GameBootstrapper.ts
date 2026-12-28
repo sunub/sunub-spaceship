@@ -95,9 +95,8 @@ export class GameBootstrapper {
         this.markBootMetric("sunub-precompile-ready")
 
         // Phase 4: 시작 버튼 활성화 → 클릭 시 게임 시작
-        this.entry.enableStartButton(async (quiet) => {
+        this.entry.enableStartButton(async () => {
             this.entry.showPreparingLaunchState()
-            if (quiet) this.audio.startSilent()
             this.gameLoop.setMode("transition")
 
             if (process.env.NODE_ENV !== "development") {

@@ -12,20 +12,10 @@
   <meta property="og:description" content="우주선을 조종해 작업물을 찾아다니는 SUNUB의 포트폴리오" />
 
   <script>
-    // 작업물을 글로 보는 화면(#failed)은 3D 코드가 오기 전에도, 끝내 오지 못해도 열려야 하므로 여기서 다룬다.
+    // 작업물을 글로 보는 화면(#failed)은 3D 코드가 끝내 오지 못해도 열려야 하므로 여기서 다룬다.
     (function () {
       var find = function (id) { return document.getElementById(id) }
-      var list = function (open) {
-        find("failed").hidden = !open
-        find("failed").toggleAttribute("data-list", open)
-        var entry = document.querySelector(".entry-screen")
-        if (!entry) return
-        entry.inert = open
-        find(open ? "failed" : "works-open").focus()
-      }
       var press = {
-        "works-open": function () { list(true) },
-        "works-close": function () { list(false) },
         "failed-retry": function () { location.reload() },
         "failed-record": function () {
           find("record-close").textContent = "돌아가기"
@@ -42,7 +32,6 @@
         if (!screen) return addEventListener("DOMContentLoaded", fail)
         var entry = document.querySelector(".entry-screen")
         if (entry) entry.remove()
-        screen.removeAttribute("data-list")
         screen.hidden = false
         find("failed-retry").hidden = false
         screen.focus()
@@ -56,11 +45,13 @@
   </script>
 
   <link rel="stylesheet" href="./src/style.css" />
+  <link rel="stylesheet" href="./src/title.css" />
+  <link rel="stylesheet" href="./src/button.css" />
+  <link rel="stylesheet" href="./src/loadingIndicator.css" />
   <link rel="stylesheet" href="./src/audio.css" />
   <link rel="stylesheet" href="./src/terminalOverlay.css" />
   <link rel="stylesheet" href="./src/zoneLabel.css" />
   <link rel="stylesheet" href="./src/prototypes/arena/arena.css" />
-  <link rel="stylesheet" href="./src/entry.css" />
   <noscript>
     <style>.entry-screen, #failed-reason, #failed-advice, #failed-record { display: none !important } #failed { display: block !important }</style>
   </noscript>
@@ -72,29 +63,56 @@
   <div class="root">
     <canvas class="canvas"></canvas>
   </div>
-  <main class="entry-screen">
-    <header>
-      <h1>SUNUB</h1>
-      <p><span>Portfolio</span> <span>Est. 2026</span></p>
-    </header>
-    <div class="entry-deck">
-      <progress id="game-loader" max="100" aria-labelledby="loading-txt"></progress>
-      <div class="entry-status" id="loading-zone" aria-busy="true">
-        <p id="loading-txt" role="status">불러오는 중</p>
-        <p id="loading-percentage" aria-hidden="true"></p>
-      </div>
-      <button type="button" class="button" id="entry-button" disabled>들어가기</button>
-      <div class="entry-more">
-        <button type="button" class="quiet" id="entry-quiet" disabled>소리 끄고 들어가기</button>
-        <button type="button" class="quiet" id="works-open">작업물만 보기</button>
+  <div class="entry-screen">
+    <div class="orb-container">
+      <div class="orb-surface">
+        <div class="orb-highlight"></div>
+        <h1 class="orb-title">SUNUB</h1>
+        <div class="orb-meta-wrapper">
+          <p class="orb-subtitle">Portfolio</p>
+          <div class="orb-divider"></div>
+          <p class="orb-date">Est. 2026</p>
+        </div>
+        <div class="orb-shadow"></div>
       </div>
     </div>
-  </main>
+    <div class="entry-screen-content">
+      <main id="loading-zone" aria-busy="true" class="loading-box">
 
-  <!-- 작업물을 글로 보는 화면. 첫 화면의 "작업물만 보기"로 열거나, 3D가 멈췄을 때 src/core/Entry/failure.ts가 연다. -->
+        <div class="loading-info">
+          <p id="loading-txt" class="loading-text" aria-live="polite">Preparing...</p>
+          <span id="loading-percentage" class="loading-percentage">0%</span>
+        </div>
+
+        <div class="loading-container">
+          <span id="loading-label" class="sr-only">Loading progress</span>
+
+          <progress id="game-loader" value="0" max="100" aria-labelledby="loading-txt" tabindex="-1">
+            0%
+          </progress>
+        </div>
+
+        <div class="assets-loaded-text">
+          <span id="assets-remaining-label">Assets Remaining: 0</span>
+          <span id="assets-loaded-count">0/0</span>
+        </div>
+
+      </main>
+      <button id="entry-button" class="enter-btn" disabled>
+        <div class="enter-btn__glass"></div>
+        <div class="enter-btn__glow"></div>
+        <span class="enter-btn__text">
+          Enter
+        </span>
+        <div class="enter-btn__border"></div>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- 작업물을 글로 보는 화면. 3D를 시작하지 못했거나 도중에 멈췄을 때 src/core/Entry/failure.ts가 연다. -->
   <section class="places failed" id="failed" tabindex="-1" hidden>
     <div>
-      <div class="back"><button type="button" class="quiet" id="works-close">돌아가기</button></div>
       <h1>SUNUB</h1>
       <noscript>
         <p class="reason">JavaScript가 꺼져 있어 3D 화면을 열 수 없습니다</p>
