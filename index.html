@@ -11,14 +11,59 @@
   <meta property="og:title" content="SUNUB" />
   <meta property="og:description" content="우주선을 조종해 작업물을 찾아다니는 SUNUB의 포트폴리오" />
 
+  <script>
+    // 작업물을 글로 보는 화면(#failed)은 3D 코드가 오기 전에도, 끝내 오지 못해도 열려야 하므로 여기서 다룬다.
+    (function () {
+      var find = function (id) { return document.getElementById(id) }
+      var list = function (open) {
+        find("failed").hidden = !open
+        find("failed").toggleAttribute("data-list", open)
+        var entry = document.querySelector(".entry-screen")
+        if (!entry) return
+        entry.inert = open
+        find(open ? "failed" : "works-open").focus()
+      }
+      var press = {
+        "works-open": function () { list(true) },
+        "works-close": function () { list(false) },
+        "failed-retry": function () { location.reload() },
+        "failed-record": function () {
+          find("record-close").textContent = "돌아가기"
+          find("record").showModal()
+        },
+        "record-close": function () { find("record").close() }
+      }
+      addEventListener("click", function (event) {
+        var button = event.target.closest && event.target.closest("button")
+        if (button && press[button.id]) press[button.id]()
+      })
+      var fail = function () {
+        var screen = find("failed")
+        if (!screen) return addEventListener("DOMContentLoaded", fail)
+        var entry = document.querySelector(".entry-screen")
+        if (entry) entry.remove()
+        screen.removeAttribute("data-list")
+        screen.hidden = false
+        find("failed-retry").hidden = false
+        screen.focus()
+      }
+      addEventListener("error", function (event) {
+        if (document.body && document.body.dataset.stage) return
+        // 오래된 브라우저는 코드를 받고도 읽지 못한다.
+        if (event.target instanceof HTMLScriptElement || event.error instanceof SyntaxError) fail()
+      }, true)
+    })()
+  </script>
+
   <link rel="stylesheet" href="./src/style.css" />
-  <link rel="stylesheet" href="./src/title.css" />
-  <link rel="stylesheet" href="./src/button.css" />
-  <link rel="stylesheet" href="./src/loadingIndicator.css" />
   <link rel="stylesheet" href="./src/audio.css" />
   <link rel="stylesheet" href="./src/terminalOverlay.css" />
   <link rel="stylesheet" href="./src/zoneLabel.css" />
   <link rel="stylesheet" href="./src/prototypes/arena/arena.css" />
+  <link rel="stylesheet" href="./src/entry.css" />
+  <noscript>
+    <style>.entry-screen, #failed-reason, #failed-advice, #failed-record { display: none !important } #failed { display: block !important }</style>
+  </noscript>
   <link rel="preload" fetchpriority="high" as="font" type="font/woff2" crossorigin
     href="/fonts/cinzel-variable.woff2" />
 </head>
@@ -27,59 +72,36 @@
   <div class="root">
     <canvas class="canvas"></canvas>
   </div>
-  <div class="entry-screen">
-    <div class="orb-container">
-      <div class="orb-surface">
-        <div class="orb-highlight"></div>
-        <h1 class="orb-title">SUNUB</h1>
-        <div class="orb-meta-wrapper">
-          <p class="orb-subtitle">Portfolio</p>
-          <div class="orb-divider"></div>
-          <p class="orb-date">Est. 2026</p>
-        </div>
-        <div class="orb-shadow"></div>
+  <main class="entry-screen">
+    <header>
+      <h1>SUNUB</h1>
+      <p><span>Portfolio</span> <span>Est. 2026</span></p>
+    </header>
+    <div class="entry-deck">
+      <progress id="game-loader" max="100" aria-labelledby="loading-txt"></progress>
+      <div class="entry-status" id="loading-zone" aria-busy="true">
+        <p id="loading-txt" role="status">불러오는 중</p>
+        <p id="loading-percentage" aria-hidden="true"></p>
+      </div>
+      <button type="button" class="button" id="entry-button" disabled>들어가기</button>
+      <div class="entry-more">
+        <button type="button" class="quiet" id="entry-quiet" disabled>소리 끄고 들어가기</button>
+        <button type="button" class="quiet" id="works-open">작업물만 보기</button>
       </div>
     </div>
-    <div class="entry-screen-content">
-      <main id="loading-zone" aria-busy="true" class="loading-box">
+  </main>
 
-        <div class="loading-info">
-          <p id="loading-txt" class="loading-text" aria-live="polite">Preparing...</p>
-          <span id="loading-percentage" class="loading-percentage">0%</span>
-        </div>
-
-        <div class="loading-container">
-          <span id="loading-label" class="sr-only">Loading progress</span>
-
-          <progress id="game-loader" value="0" max="100" aria-labelledby="loading-txt" tabindex="-1">
-            0%
-          </progress>
-        </div>
-
-        <div class="assets-loaded-text">
-          <span id="assets-remaining-label">Assets Remaining: 0</span>
-          <span id="assets-loaded-count">0/0</span>
-        </div>
-
-      </main>
-      <button id="entry-button" class="enter-btn" disabled>
-        <div class="enter-btn__glass"></div>
-        <div class="enter-btn__glow"></div>
-        <span class="enter-btn__text">
-          Enter
-        </span>
-        <div class="enter-btn__border"></div>
-      </button>
-    </div>
-
-  </div>
-
-  <!-- 3D를 그릴 수 없거나 파일을 불러오지 못했을 때만 보인다. src/core/Entry/failure.ts가 연다. -->
+  <!-- 작업물을 글로 보는 화면. 첫 화면의 "작업물만 보기"로 열거나, 3D가 멈췄을 때 src/core/Entry/failure.ts가 연다. -->
   <section class="places failed" id="failed" tabindex="-1" hidden>
     <div>
+      <div class="back"><button type="button" class="quiet" id="works-close">돌아가기</button></div>
       <h1>SUNUB</h1>
-      <p class="reason" id="failed-reason" role="alert"></p>
-      <p id="failed-advice"></p>
+      <noscript>
+        <p class="reason">JavaScript가 꺼져 있어 3D 화면을 열 수 없습니다</p>
+        <p>작업물은 아래에서 바로 볼 수 있습니다.</p>
+      </noscript>
+      <p class="reason" id="failed-reason" role="alert">화면을 다 불러오지 못했습니다</p>
+      <p id="failed-advice">잠시 뒤에 다시 시도해 주세요. 작업물은 아래에서 바로 볼 수 있습니다.</p>
       <button type="button" class="button" id="failed-retry" hidden>다시 시도</button>
       <ul aria-label="작업물">
         <li>

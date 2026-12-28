@@ -1,5 +1,7 @@
 const find = (id: string) => document.getElementById(id)
 
+let failed = false
+
 /** 3D를 그릴 수 있는 브라우저인지. WebGL2가 없어도 WebGPU로 그릴 수 있다. */
 const canDraw = async (): Promise<boolean> => {
     if (document.createElement("canvas").getContext("webgl2")) return true
@@ -9,43 +11,48 @@ const canDraw = async (): Promise<boolean> => {
     return Boolean(await gpu?.requestAdapter())
 }
 
-/** 기록 창은 경기장과 함께 쓴다. 경기장이 준비되지 못했어도 열고 닫을 수 있게 한다. */
-const openRecord = (record: HTMLDialogElement): void => {
-    const close = record.querySelector("[data-close]")
-    if (close) close.textContent = "돌아가기"
-    close?.addEventListener("click", () => record.close(), { once: true })
-    record.showModal()
+/** 시작한 뒤에 멈췄으면 열린 창을 닫고, 뒤에 남은 단추에 초점이 가지 않게 한다. */
+const clearStage = (): void => {
+    for (const dialog of document.querySelectorAll("dialog")) dialog.close()
+    for (const rest of document.querySelectorAll<HTMLElement>(
+        ".root, .tools, .line, .audio-panel",
+    )) {
+        rest.inert = true
+        rest.style.display = "none"
+    }
 }
 
 /**
- * 시작하지 못했을 때 까닭을 알리고, 작업물을 글로 볼 수 있게 한다.
+ * 시작하지 못했거나 도중에 멈췄을 때 까닭을 알리고, 작업물을 글로 볼 수 있게 한다.
  * 3D가 멈춘 뒤에 뜨므로 글은 모두 index.html에 두고, 다른 코드에 기대지 않는다.
+ * 이 화면의 단추와, 이 코드조차 받지 못했을 때는 index.html의 짧은 코드가 맡는다.
  */
-export async function showFailure(): Promise<void> {
+export async function showFailure(stopped = false): Promise<void> {
     const screen = find("failed")
     const reason = find("failed-reason")
     const advice = find("failed-advice")
     const retry = find("failed-retry")
-    if (!screen || !reason || !advice || !retry) return
+    if (!screen || !reason || !advice || !retry || failed) return
+    failed = true
 
-    const drawable = await canDraw().catch(() => false)
+    const drawable = stopped || (await canDraw().catch(() => false))
     document.querySelector(".entry-screen")?.remove()
+    // 작업물을 글로 보고 있었다면 읽던 창은 두고, 그 자리에서 까닭을 알린다.
+    if (screen.hidden) clearStage()
+    screen.removeAttribute("data-list")
     screen.hidden = false
     // 화면 낭독기는 이미 보이는 자리의 글이 바뀔 때 알린다.
-    reason.textContent = drawable
-        ? "화면을 다 불러오지 못했습니다"
-        : "이 브라우저에서는 3D 화면을 열 수 없습니다"
-    advice.textContent = drawable
-        ? "잠시 뒤에 다시 시도해 주세요. 작업물은 아래에서 바로 볼 수 있습니다."
-        : "다른 브라우저에서 열어 보세요. 작업물은 아래에서 바로 볼 수 있습니다."
+    const [what, how] = stopped
+        ? ["3D 화면이 멈췄습니다", "다시 시도하면 처음부터 다시 엽니다."]
+        : drawable
+          ? ["화면을 다 불러오지 못했습니다", "잠시 뒤에 다시 시도해 주세요."]
+          : [
+                "이 브라우저에서는 3D 화면을 열 수 없습니다",
+                "다른 브라우저에서 열어 보세요.",
+            ]
+    reason.textContent = what
+    advice.textContent = `${how} 작업물은 아래에서 바로 볼 수 있습니다.`
     // 그릴 수 없는 브라우저에서는 다시 열어도 같으므로 단추를 두지 않는다.
     retry.hidden = !drawable
-    retry.addEventListener("click", () => window.location.reload())
-    const record = find("record")
-    if (record instanceof HTMLDialogElement) {
-        find("failed-record")?.addEventListener("click", () =>
-            openRecord(record),
-        )
-    }
     screen.focus()
 }
