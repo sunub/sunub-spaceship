@@ -41,6 +41,9 @@ export class InputManager {
         screenY: 0,
     }
 
+    /** 조종하고 있는 손가락. 다른 손가락이 닿아도 이 손가락만 따른다. */
+    private finger: number | null = null
+
     private pressedKeys = new Set<KeyboardKeys>()
     private listeners = new Map<ActionType, Set<InputListener>>()
     private disposables: Array<() => void> = []
@@ -62,7 +65,8 @@ export class InputManager {
         canvas.addEventListener(
             "touchstart",
             (e) => {
-                if (this.isLocked) return
+                if (this.isLocked || this.finger !== null) return
+                this.finger = e.changedTouches[0].identifier
                 this.touchState.isDown = true
                 this.updateTouchInfo(e)
             },
@@ -78,19 +82,25 @@ export class InputManager {
             { passive: false },
         )
 
-        const handleTouchEnd = () => {
-            if (this.isLocked) return
+        const handleTouchEnd = (e: TouchEvent) => {
+            if (this.isLocked || !this.fingerIn(e)) return
+            this.finger = null
             this.touchState.isDown = false
         }
 
         canvas.addEventListener("touchend", handleTouchEnd)
         canvas.addEventListener("touchcancel", handleTouchEnd)
-        canvas.addEventListener("touchleave", handleTouchEnd)
+    }
+
+    private fingerIn(e: TouchEvent): Touch | undefined {
+        return Array.from(e.changedTouches).find(
+            (touch) => touch.identifier === this.finger,
+        )
     }
 
     private updateTouchInfo(e: TouchEvent) {
-        if (e.touches.length > 0) {
-            const t = e.touches[0]
+        const t = this.fingerIn(e)
+        if (t) {
             this.touchState.screenX = t.clientX
             this.touchState.screenY = t.clientY
             this.touchState.x = (t.clientX / window.innerWidth) * 2 - 1
@@ -113,6 +123,10 @@ export class InputManager {
         })
         window.addEventListener("mouseup", () => {
             if (this.isLocked) return
+            this.mouseState.isDown = false
+        })
+        // Mac에서 Control을 누른 채 누르면 메뉴가 뜨고, 뗐다는 신호가 오지 않는다.
+        window.addEventListener("contextmenu", () => {
             this.mouseState.isDown = false
         })
     }
@@ -157,15 +171,20 @@ export class InputManager {
             if (e.code === "Enter" && e.target instanceof HTMLButtonElement) {
                 return
             }
+            // Cmd+S 같은 단축키는 조종이 아니다.
+            if (e.metaKey || e.ctrlKey || e.altKey) return
             this.handleKey(e.code as KeyboardKeys, true)
         })
-        window.addEventListener("keyup", (e) =>
-            this.handleKey(e.code as KeyboardKeys, false),
-        )
+        window.addEventListener("keyup", (e) => {
+            // Mac은 Cmd를 누른 동안 뗀 키를 알려 주지 않는다. 눌린 채로 남지 않게 모두 뗀다.
+            if (e.key === "Meta") this.pressedKeys.clear()
+            this.handleKey(e.code as KeyboardKeys, false)
+        })
         window.addEventListener("blur", () => {
             this.pressedKeys.clear()
             this.mouseState.isDown = false
             this.touchState.isDown = false
+            this.finger = null
         })
     }
 

@@ -7,6 +7,7 @@ import type { ResourceModel } from "@/Models"
 import type { IResourceService } from "@/Services/IResouceService"
 import type { ISceneManager } from "@/Services/ISceneManager"
 import { GAME_CONTEXT } from "../DI/DITypes"
+import { showFailure } from "./failure"
 import { Atmosphere } from "./model/Atmosphere"
 import { AtmosphereLand } from "./model/AtmosphereLand/AtmosphereLand"
 import { AtmosphereTreeLights } from "./model/AtmosphereTreeLights"
@@ -19,8 +20,6 @@ export class Entry extends EventEmitter {
     public loadingAnimation!: LoadingAnimation
     private gameLoader!: HTMLProgressElement | null
     private loadingPercentage!: HTMLParagraphElement | null
-    private assetsRemainingLabel!: HTMLParagraphElement | null
-    private assetsLoadedCount!: HTMLParagraphElement | null
     private loadingText!: HTMLParagraphElement | null
     private _sceneObjects: Array<ResourceModel> = []
     private pendingProgress: { current: number; total: number } | null = null
@@ -36,26 +35,37 @@ export class Entry extends EventEmitter {
         super()
     }
 
-    public enableStartButton(callback: () => Promise<void>) {
+    /** 소리 없이 들어가기를 누르면 callback이 true를 받는다. */
+    public enableStartButton(callback: (quiet: boolean) => Promise<void>) {
         const button = document.getElementById("entry-button")
+        const quiet = document.getElementById("entry-quiet")
         if (button) {
             button.removeAttribute("disabled")
+            quiet?.removeAttribute("disabled")
             // 파일을 다 받은 뒤에도 준비가 더 있다. 누를 수 있게 된 다음에 알린다.
             const text = document.getElementById("loading-txt")
-            if (text) text.innerText = "Ready to Launch"
+            if (text) text.innerText = "준비됐습니다"
             document
                 .getElementById("loading-zone")
                 ?.setAttribute("aria-busy", "false")
 
             if (process.env.NODE_ENV === "development") {
-                this.startDevelopmentMode(callback)
+                this.startDevelopmentMode(() => callback(false))
                 return
             }
 
-            button.addEventListener("click", async () => {
+            const enter = async (silent: boolean) => {
                 button.setAttribute("disabled", "true")
-                await callback()
-            })
+                quiet?.setAttribute("disabled", "true")
+                try {
+                    await callback(silent)
+                } catch (error) {
+                    console.error(error)
+                    await showFailure(true)
+                }
+            }
+            button.addEventListener("click", () => enter(false))
+            quiet?.addEventListener("click", () => enter(true))
         }
     }
 
@@ -86,16 +96,6 @@ export class Entry extends EventEmitter {
                 "loading-percentage",
             ) as HTMLParagraphElement
         }
-        if (!this.assetsRemainingLabel) {
-            this.assetsRemainingLabel = document.getElementById(
-                "assets-remaining-label",
-            ) as HTMLParagraphElement
-        }
-        if (!this.assetsLoadedCount) {
-            this.assetsLoadedCount = document.getElementById(
-                "assets-loaded-count",
-            ) as HTMLParagraphElement
-        }
         const { current, total } = this.pendingProgress ?? {
             current: 0,
             total: 0,
@@ -105,20 +105,11 @@ export class Entry extends EventEmitter {
 
         const percent = Math.floor((current / total) * 100)
         if (this.gameLoader) {
-            this.gameLoader.removeAttribute("indeterminate")
             this.gameLoader.value = percent
         }
 
         if (this.loadingPercentage) {
             this.loadingPercentage.innerText = `${percent}%`
-        }
-
-        if (this.assetsRemainingLabel) {
-            this.assetsRemainingLabel.innerText = `Assets Remaining: ${total - current}`
-        }
-
-        if (this.assetsLoadedCount) {
-            this.assetsLoadedCount.innerText = `${current}/${total}`
         }
 
         if (current >= total) {
@@ -155,7 +146,7 @@ export class Entry extends EventEmitter {
         }
 
         if (this.loadingText) {
-            this.loadingText.innerText = "Preparing Launch"
+            this.loadingText.innerText = "들어가는 중"
         }
     }
 

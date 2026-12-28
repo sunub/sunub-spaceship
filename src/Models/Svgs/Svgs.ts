@@ -13,6 +13,7 @@ import {
     Vector3,
 } from "three/webgpu"
 import { MeshDefaultMaterial } from "@/Materials/MeshDefaultMaterial"
+import { twice } from "@/utils/twice"
 
 type SvgData = Awaited<ReturnType<SVGLoader["loadAsync"]>>
 type SvgColorValue = string | number | Color
@@ -66,7 +67,7 @@ const preload = async (svgUrl: string): Promise<SvgData> => {
         return cached
     }
 
-    const nextSvg = svgLoader.loadAsync(svgUrl)
+    const nextSvg = twice(() => svgLoader.loadAsync(svgUrl))
     svgCache.set(svgUrl, nextSvg)
     return nextSvg
 }

@@ -26,6 +26,7 @@ import type { Source } from "@/utils/Resources"
 import { GAME_CONTEXT } from "./DI/DITypes"
 import type { IDOMService } from "./DOMManger"
 import type { Entry } from "./Entry"
+import { showFailure } from "./Entry/failure"
 import type { Scene } from "./Scene"
 
 @injectable()
@@ -62,6 +63,7 @@ export class GameBootstrapper {
 
         // Phase 1: 필수 시스템 초기화
         await this.rendering.setRenderer(this.domManager.canvas)
+        this.watchGraphics()
         await this.camera.initialize()
         this.rendering.setCamera(this.camera)
         this.lighting.initialize()
@@ -93,8 +95,9 @@ export class GameBootstrapper {
         this.markBootMetric("sunub-precompile-ready")
 
         // Phase 4: 시작 버튼 활성화 → 클릭 시 게임 시작
-        this.entry.enableStartButton(async () => {
+        this.entry.enableStartButton(async (quiet) => {
             this.entry.showPreparingLaunchState()
+            if (quiet) this.audio.startSilent()
             this.gameLoop.setMode("transition")
 
             if (process.env.NODE_ENV !== "development") {
@@ -121,6 +124,18 @@ export class GameBootstrapper {
             })
         })
         this.markBootMetric("sunub-start-ready")
+    }
+
+    /** 그래픽 장치가 끊기면 화면이 멈춘 채로 남는다. 소리도 멈추고 까닭을 알린다. */
+    private watchGraphics(): void {
+        const { renderer } = this.rendering
+        const report = renderer.onDeviceLost
+        renderer.onDeviceLost = (info) => {
+            report.call(renderer, info)
+            this.gameLoop.stop()
+            this.audio.systemMute(true)
+            void showFailure(true)
+        }
     }
 
     private async runSingleProcessMode() {

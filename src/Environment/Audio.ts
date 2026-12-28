@@ -43,6 +43,24 @@ const PLAYLIST_CONFIG = [
     },
 ] as const
 
+/** 저장을 막아 둔 브라우저에서는 저장소를 만지기만 해도 오류가 난다. */
+const kept = {
+    get(key: string): string | null {
+        try {
+            return localStorage.getItem(key)
+        } catch {
+            return null
+        }
+    },
+    set(key: string, value: string): void {
+        try {
+            localStorage.setItem(key, value)
+        } catch {
+            // 저장하지 못해도 이번에 듣는 데에는 문제가 없다.
+        }
+    },
+}
+
 export type SoundName = (typeof PLAYLIST_CONFIG)[number]["name"]
 
 export interface SoundItem {
@@ -88,11 +106,9 @@ export class Audio {
     }
 
     loadSettings() {
-        const savedVolume = localStorage.getItem("volumeLevel")
-        const savedMute = localStorage.getItem("soundToggle")
-
-        this.volume = savedVolume ? parseFloat(savedVolume) : 0.5
-        this.mute.active = savedMute === "1"
+        const volume = Number.parseFloat(kept.get("volumeLevel") ?? "")
+        this.volume = volume >= 0 && volume <= 1 ? volume : 0.5
+        this.mute.active = kept.get("soundToggle") === "1"
     }
 
     public initCriticalAudio() {
@@ -207,7 +223,7 @@ export class Audio {
         const setVolume = (volume: number) => {
             this.volume = volume
             Howler.volume(volume)
-            localStorage.setItem("volumeLevel", String(volume))
+            kept.set("volumeLevel", String(volume))
             if (volume > 0) this.muteDeactivate()
             show()
         }
@@ -277,12 +293,18 @@ export class Audio {
         }
     }
 
+    /** 이번에만 소리 없이 시작한다. 다음에 올 때까지 저장하지는 않는다. */
+    public startSilent() {
+        Howler.mute(true)
+        this.mute.active = true
+    }
+
     public muteActivate() {
         if (this.mute.active) return
 
         Howler.mute(true)
         this.mute.active = true
-        localStorage.setItem("soundToggle", "1")
+        kept.set("soundToggle", "1")
     }
 
     public muteDeactivate() {
@@ -290,7 +312,7 @@ export class Audio {
 
         Howler.mute(false)
         this.mute.active = false
-        localStorage.setItem("soundToggle", "0")
+        kept.set("soundToggle", "0")
     }
 
     public systemMute(mute: boolean) {

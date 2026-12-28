@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js"
 import { Object3D, Vector3 } from "three/webgpu"
 import type { IPhysicsService } from "@/Services/IPhysicsService"
+import { twice } from "@/utils/twice"
 import { Building } from "./Building"
 import type { Line } from "./Hud"
 import { Match, type Side } from "./match"
@@ -62,9 +63,8 @@ export class ArenaPlay {
 
     async load(physics: IPhysicsService): Promise<void> {
         const draco = new DRACOLoader().setDecoderPath("/draco/")
-        const model = await new GLTFLoader()
-            .setDRACOLoader(draco)
-            .loadAsync(MODEL)
+        const loader = new GLTFLoader().setDRACOLoader(draco)
+        const model = await twice(() => loader.loadAsync(MODEL))
         draco.dispose()
         this.building = new Building(model.scene, this.match)
         this.building.buildWalls(physics)
