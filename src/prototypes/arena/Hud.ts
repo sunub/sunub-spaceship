@@ -1,5 +1,11 @@
-import type { ProjectData } from "@/core/ProjectRegistry"
 import { PLACES, type PlaceId, placeOf } from "./places"
+
+declare global {
+    interface Window {
+        /** 작업물의 글을 연다. 3D 코드 없이도 되어야 하므로 index.html에 있다. */
+        showWork(id: PlaceId): void
+    }
+}
 
 const need = <T extends HTMLElement>(id: string): T => {
     const element = document.getElementById(id)
@@ -18,8 +24,8 @@ export interface HudEvents {
     onSkip(): void
     /** 안내 문구 아래의 단추 */
     onAct(): void
-    /** Betting duck의 기록을 연다. */
-    onRecord(): void
+    /** 작업물의 자세한 글을 연다. */
+    onRecord(id: PlaceId): void
     /** 이미 다녀온 곳인지 */
     seen(id: PlaceId): boolean
 }
@@ -34,11 +40,6 @@ export interface Line {
     title?: boolean
     /** 장소의 이름일 때. 시작 화면의 로고처럼 이름, 짧은 선, 소개의 순서로 보인다. */
     name?: boolean
-}
-
-export interface Link {
-    text: string
-    url: string
 }
 
 /** 이름을 적는다. 로마자 이름은 시작 화면의 로고와 같은 글꼴로 보이게 언어를 함께 적는다. */
@@ -63,7 +64,6 @@ export class Hud {
     private readonly places = need<HTMLDialogElement>("places")
     private readonly record = need<HTMLDialogElement>("record")
     private readonly recordClose = need("record-close")
-    private readonly visit = need<HTMLDialogElement>("visit")
     private readonly veil = need("veil")
     private readonly lines = new Map<PlaceId, HTMLElement>()
     private current = ""
@@ -75,7 +75,7 @@ export class Hud {
             [this.act, () => events.onAct()],
             [this.path, () => events.onPath()],
             [this.skip, () => events.onSkip()],
-            [this.early, () => events.onRecord()],
+            [this.early, () => events.onRecord("arena")],
         ] as const) {
             button.addEventListener("click", (event) => {
                 // 마우스로 누른 뒤 초점이 남으면, 다음에 누른 Enter가 이 단추를 다시 누른다.
@@ -91,7 +91,7 @@ export class Hud {
             }
             this.places.showModal()
         })
-        for (const dialog of [this.places, this.record, this.visit]) {
+        for (const dialog of [this.places, this.record]) {
             // 창을 읽는 동안 누른 키가 우주선을 움직이지 않게 한다.
             dialog.addEventListener("keydown", (event) =>
                 event.stopPropagation(),
@@ -107,12 +107,13 @@ export class Hud {
     }
 
     get busy(): boolean {
-        return this.places.open || this.record.open || this.visit.open
+        return this.places.open || this.record.open
     }
 
-    /** 오른쪽에서 창이 열려 있는지 */
-    get reading(): boolean {
-        return this.record.open || this.visit.open
+    /** 오른쪽에 열린 창이 가린 너비의 몫(0~1). 휴대폰처럼 거의 다 가리면 비켜 볼 자리가 없어 0이다. */
+    get aside(): number {
+        const share = this.record.offsetWidth / window.innerWidth
+        return share < 0.75 ? share : 0
     }
 
     start(): void {
@@ -175,39 +176,13 @@ export class Hud {
         if (name) write(this.goalName, name)
     }
 
-    /** 경기장 밖에서도 열 수 있으므로, 닫으면 어디로 돌아가는지 맞춰 적는다. */
-    openRecord(inArena: boolean): void {
+    /** 작업물의 자세한 글을 연다. 경기장 안에서 열면, 닫을 때 어디로 돌아가는지 적는다. */
+    openRecord(id: PlaceId, inArena: boolean): void {
+        if (this.busy) return
         this.recordClose.textContent = inArena
             ? "경기장으로 돌아가기"
             : "돌아가기"
-        if (!this.record.open) this.record.showModal()
-    }
-
-    /** 기존 구역의 설명을 기록과 같은 모양으로 보여 준다. */
-    openVisit({ title, description, tags }: ProjectData, links: Link[]): void {
-        if (this.busy) return
-        write(need("visit-title"), title)
-        need("visit-about").textContent = description
-        need("visit-tools").replaceChildren(
-            ...tags.map((tag) => {
-                const item = document.createElement("li")
-                item.textContent = tag
-                return item
-            }),
-        )
-        need("visit-made").hidden = tags.length === 0
-        const doors = links.map(({ text, url }, i) => {
-            const door = document.createElement("a")
-            // 한 화면에 채운 단추는 하나만 둔다.
-            door.className = i === 0 ? "button" : "quiet"
-            door.href = url
-            door.target = "_blank"
-            door.rel = "noopener"
-            door.textContent = text
-            return door
-        })
-        need("visit-links").replaceChildren(...doors)
-        this.visit.showModal()
+        window.showWork(id)
     }
 
     /** 화면을 어둡게 덮고, 그동안 할 일을 한 뒤 다시 연다. */
@@ -231,13 +206,11 @@ export class Hud {
             this.lines.set(place.id, line)
             const doors = document.createElement("div")
             const ways: [string, () => void][] = [
+                // 가지 않고도 작업물과 맡은 일을 바로 읽을 수 있게 한다.
+                ["자세히 보기", () => this.events.onRecord(place.id)],
                 ["길 보기", () => this.events.onLead(place.id)],
                 ["바로 가기", () => this.events.onJump(place.id)],
             ]
-            // 가지 않고도 작업물과 맡은 일을 바로 읽을 수 있게 한다.
-            if (place.id === "arena") {
-                ways.unshift(["기록 보기", () => this.events.onRecord()])
-            }
             for (const [label, run] of ways) {
                 const button = document.createElement("button")
                 button.type = "button"

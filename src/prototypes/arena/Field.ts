@@ -49,7 +49,7 @@ import { Beacons } from "./Beacons"
 import { Bounds, RANGE } from "./bounds"
 import { Continent } from "./Continent"
 import { type Cue, Guide, type Now, type Say, type Target } from "./Guide"
-import { Hud, type Line, type Link } from "./Hud"
+import { Hud, type Line } from "./Hud"
 import { Hull } from "./Hull"
 import { Landmarks } from "./Landmarks"
 import { CROSSING, coast, ground, offshore, SEA, SHORE } from "./land"
@@ -298,12 +298,12 @@ export class Field implements IGameObject {
             onJump: (id) => this.jump(id),
             onSkip: () => this.skip(),
             onAct: () => this.act(),
-            onRecord: () => this.hud.openRecord(this.play.here),
+            onRecord: (id) => this.hud.openRecord(id, this.play.here),
             seen: (id) => this.guide.seen.has(id),
         })
         this.play = new ArenaPlay(
             (line) => this.say(line),
-            () => this.hud.openRecord(this.play.here),
+            () => this.hud.openRecord("arena", this.play.here),
             () => this.run(this.guide.choose("arena", this.now)),
         )
         this.now = {
@@ -632,20 +632,8 @@ export class Field implements IGameObject {
     visit(project: ProjectData): void {
         const id = placeOfOutpost(project.id)
         if (!id || this.cruise || this.crossing) return
-        if (this.at === id) this.hud.openVisit(project, this.links(id))
+        if (this.at === id) this.hud.openRecord(id, false)
         else this.run(this.guide.choose(id, this.now))
-    }
-
-    /** 소개에서는 바깥에서 더 볼 수 있는 곳을 모두 알려 준다. */
-    private links(id: PlaceId): Link[] {
-        const wanted: PlaceId[] = id === "about" ? ["github", "blog"] : [id]
-        return this.tools.projects.getProjects().flatMap((project) => {
-            const { url } = project
-            const place = placeOfOutpost(project.id)
-            if (!url || !place || !wanted.includes(place)) return []
-            const text = place === "blog" ? "블로그 열기" : "GitHub에서 보기"
-            return [{ text, url }]
-        })
     }
 
     /** 길이 끝나고, 도착한 곳이 신호를 이어받는다. */
@@ -1040,10 +1028,10 @@ export class Field implements IGameObject {
                 this.watch * MathUtils.lerp(0.72, 0.45, tall),
             )
         // 오른쪽에 창이 열리면, 보던 건물을 남은 왼쪽의 가운데로 옮긴다.
-        const aside = this.hud.reading && lens.aspect > 1 ? 1 : 0
+        const { aside } = this.hud
         this.aside = STILL ? aside : MathUtils.damp(this.aside, aside, 4, delta)
         const slide =
-            (this.aside * eye.length() * 0.2) / Math.hypot(eye.x, eye.z)
+            (this.aside * eye.length() * 0.51) / Math.hypot(eye.x, eye.z)
         this.focus.position.x += eye.z * slide
         this.focus.position.z -= eye.x * slide
         if (this.vista > 0.001) {
