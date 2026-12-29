@@ -32,11 +32,19 @@ export interface Line {
     action?: string
     /** 땅이 나타날 때처럼 제목으로 크게 보인다. */
     title?: boolean
+    /** 장소의 이름일 때. 시작 화면의 로고처럼 이름, 짧은 선, 소개의 순서로 보인다. */
+    name?: boolean
 }
 
 export interface Link {
     text: string
     url: string
+}
+
+/** 이름을 적는다. 로마자 이름은 시작 화면의 로고와 같은 글꼴로 보이게 언어를 함께 적는다. */
+const write = (element: HTMLElement, name: string): void => {
+    element.textContent = name
+    element.lang = /[가-힣]/.test(name) ? "ko" : "en"
 }
 
 /** 3D 위에 뜨는 글자와 단추 */
@@ -137,12 +145,17 @@ export class Hud {
         this.line.dataset.shown = "false"
         if (!line) return
         this.timer = window.setTimeout(() => {
-            this.text.textContent = line.text
+            if (line.name) write(this.text, line.text)
+            else {
+                this.text.textContent = line.text
+                this.text.removeAttribute("lang")
+            }
             this.note.textContent = line.note ?? ""
             this.note.hidden = !line.note
             this.actText.textContent = line.action ?? ""
             this.act.hidden = !line.action
             this.line.classList.toggle("title", line.title ?? false)
+            this.line.classList.toggle("name", line.name ?? false)
             this.line.dataset.shown = "true"
         }, 180)
     }
@@ -150,6 +163,7 @@ export class Hud {
     showPath(on: boolean): void {
         const label = this.path.querySelector("span")
         if (label) label.textContent = on ? "길 끄기" : "길 보기"
+        this.path.classList.toggle("lit", on)
     }
 
     /**
@@ -158,7 +172,7 @@ export class Hud {
      */
     set goal(name: string | null) {
         this.goalLine.hidden = !name || name === this.spoken
-        if (name) this.goalName.textContent = name
+        if (name) write(this.goalName, name)
     }
 
     /** 경기장 밖에서도 열 수 있으므로, 닫으면 어디로 돌아가는지 맞춰 적는다. */
@@ -172,9 +186,15 @@ export class Hud {
     /** 기존 구역의 설명을 기록과 같은 모양으로 보여 준다. */
     openVisit({ title, description, tags }: ProjectData, links: Link[]): void {
         if (this.busy) return
-        need("visit-title").textContent = title
+        write(need("visit-title"), title)
         need("visit-about").textContent = description
-        need("visit-tools").textContent = tags.join(", ")
+        need("visit-tools").replaceChildren(
+            ...tags.map((tag) => {
+                const item = document.createElement("li")
+                item.textContent = tag
+                return item
+            }),
+        )
         need("visit-made").hidden = tags.length === 0
         const doors = links.map(({ text, url }, i) => {
             const door = document.createElement("a")
@@ -206,7 +226,7 @@ export class Hud {
         for (const place of PLACES) {
             const row = document.createElement("li")
             const name = document.createElement("h3")
-            name.textContent = place.name
+            write(name, place.name)
             const line = document.createElement("p")
             this.lines.set(place.id, line)
             const doors = document.createElement("div")

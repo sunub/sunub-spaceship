@@ -158,6 +158,7 @@ const WORDS: Record<Say, readonly [Line, number]> = {
         {
             text: placeOf("arena").name,
             note: "실제 서비스에서 고친 문제를 직접 겪어 보는 경기장",
+            name: true,
         },
         5,
     ],
@@ -612,7 +613,7 @@ export class Field implements IGameObject {
         if (this.play.here) return this.play.greeting()
         if (!this.at || this.at === "arena") return null
         const { name, line } = placeOf(this.at)
-        return { text: name, note: line, action: "자세히 보기" }
+        return { text: name, note: line, action: "자세히 보기", name: true }
     }
 
     /**
@@ -624,7 +625,7 @@ export class Field implements IGameObject {
         this.named = to
         if (to === "shore" || this.at || this.play.here) return
         const { name, line } = placeOf(to)
-        this.say({ text: name, note: line }, 3.6)
+        this.say({ text: name, note: line, name: true }, 3.6)
     }
 
     /** 구역을 열려고 했다. 아직 멀리 있으면 그곳까지 길을 이어 준다. */
