@@ -220,6 +220,7 @@ export class Entry extends EventEmitter {
         ) as HTMLElement | null
         if (entrySceneDOM) {
             // CSS transition으로 페이드 아웃 후 DOM 제거 (대규모 reflow 분산)
+            entrySceneDOM.classList.add("leaving")
             entrySceneDOM.style.transition = "opacity 0.3s ease-out"
             entrySceneDOM.style.opacity = "0"
             entrySceneDOM.style.pointerEvents = "none"

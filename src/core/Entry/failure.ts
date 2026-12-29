@@ -11,9 +11,14 @@ const canDraw = async (): Promise<boolean> => {
     return Boolean(await gpu?.requestAdapter())
 }
 
-/** 시작한 뒤에 멈췄으면 열린 창을 닫고, 뒤에 남은 단추에 초점이 가지 않게 한다. */
+/**
+ * 시작한 뒤에 멈췄으면 열린 창을 닫고, 뒤에 남은 단추에 초점이 가지 않게 한다.
+ * 시작하기 전에 열린 창은 주소로 바로 들어와 읽는 글이므로 그대로 둔다.
+ */
 const clearStage = (): void => {
-    for (const dialog of document.querySelectorAll("dialog")) dialog.close()
+    if (document.body.dataset.stage) {
+        for (const dialog of document.querySelectorAll("dialog")) dialog.close()
+    }
     for (const rest of document.querySelectorAll<HTMLElement>(
         ".root, .tools, .line, .audio-panel",
     )) {
@@ -32,7 +37,8 @@ export async function showFailure(stopped = false): Promise<void> {
     const reason = find("failed-reason")
     const advice = find("failed-advice")
     const retry = find("failed-retry")
-    if (!screen || !reason || !advice || !retry || failed) return
+    const close = find("record-close")
+    if (!screen || !reason || !advice || !retry || !close || failed) return
     failed = true
 
     const drawable = stopped || (await canDraw().catch(() => false))
@@ -40,6 +46,8 @@ export async function showFailure(stopped = false): Promise<void> {
     // index.html의 코드가 먼저 열었다면 읽던 창은 그대로 둔다.
     if (screen.hidden) clearStage()
     screen.hidden = false
+    // 읽던 글을 닫아도 이제 3D가 없다.
+    close.textContent = "돌아가기"
     // 화면 낭독기는 이미 보이는 자리의 글이 바뀔 때 알린다.
     const [what, how] = stopped
         ? ["3D 화면이 멈췄습니다", "다시 시도하면 처음부터 다시 엽니다."]

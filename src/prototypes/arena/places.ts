@@ -53,7 +53,7 @@ export const PLACES: readonly Place[] = [
     {
         id: "github",
         name: "GitHub",
-        line: "작업한 코드",
+        line: "3D 설계 파일 변환 도구와 개인 프로젝트",
         center: [32, -45],
         reach: 4.5,
         door: [31.4, -43],
@@ -61,7 +61,7 @@ export const PLACES: readonly Place[] = [
     {
         id: "about",
         name: "소개",
-        line: "만든 사람",
+        line: "작업물 한눈에 보기",
         center: [-38, 30],
         reach: 4.5,
         door: [-34.4, 30.6],
