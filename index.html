@@ -28,14 +28,41 @@
       // 사진을 화면 가득 본다. 휴대폰에서는 글자가 읽히는 크기로 열고 옆으로 밀어 본다.
       var enlarge = function (small) {
         var large = find("zoom-image")
-        // 앞서 본 사진이 새 사진을 받는 동안 보이지 않게 먼저 비운다.
+        // 앞서 본 사진이 새 사진을 받는 동안 보이지 않게 먼저 비운다. 그동안은 글에 있던 작은 사진을 깔아 둔다.
         large.removeAttribute("src")
+        large.style.backgroundImage = 'url("' + small.currentSrc + '")'
         large.src = small.getAttribute("src")
         large.alt = small.alt
         large.width = small.getAttribute("width")
         large.height = small.getAttribute("height")
+        // 사진을 다 받기 전에도 크기를 알 수 있게 한다.
+        large.style.setProperty("--wide", large.width)
+        large.style.setProperty("--shape", large.width / large.height)
         find("zoom").showModal()
+        shown = small
+        fly(false)
       }
+      // 누른 사진이 그 자리에서 커지고, 닫으면 제자리로 돌아간다. 시간은 arena.css의 .zoom과 맞춘다.
+      var shown
+      var fly = function (back) {
+        var large = find("zoom-image")
+        var box = large.parentElement
+        if (!box.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        var from = shown.getBoundingClientRect()
+        var to = large.getBoundingClientRect()
+        var edge = box.getBoundingClientRect()
+        if (!to.width) return
+        // 옆으로 밀어 본 뒤에 닫아도 사진의 왼쪽 위가 제자리에 오게 한다.
+        var size = from.width / to.width
+        var x = from.left - edge.left - size * (to.left - edge.left)
+        var y = from.top - edge.top - size * (to.top - edge.top)
+        var small = { transform: "translate(" + x + "px, " + y + "px) scale(" + size + ")" }
+        var full = { transform: "none" }
+        box.animate(back ? [full, small] : [small, full], { duration: back ? 220 : 400, easing: "cubic-bezier(0.16, 1, 0.3, 1)" })
+      }
+      addEventListener("close", function (event) {
+        if (event.target.id === "zoom") fly(true)
+      }, true)
       addEventListener("click", function (event) {
         var at = event.target
         if (!at.closest) return
@@ -68,6 +95,7 @@
   <link rel="stylesheet" href="./src/title.css" />
   <link rel="stylesheet" href="./src/button.css" />
   <link rel="stylesheet" href="./src/loadingIndicator.css" />
+  <link rel="stylesheet" href="./src/entryMotion.css" />
   <link rel="stylesheet" href="./src/audio.css" />
   <link rel="stylesheet" href="./src/terminalOverlay.css" />
   <link rel="stylesheet" href="./src/zoneLabel.css" />

@@ -198,8 +198,10 @@ export class Hud {
 
     private listPlaces(): void {
         const list = need("place-list")
-        for (const place of PLACES) {
+        for (const [index, place] of PLACES.entries()) {
             const row = document.createElement("li")
+            // 창이 열릴 때 위에서부터 차례로 나타난다.
+            row.style.setProperty("--row", String(index))
             const name = document.createElement("h3")
             write(name, place.name)
             const line = document.createElement("p")
