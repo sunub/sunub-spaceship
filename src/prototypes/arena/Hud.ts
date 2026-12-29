@@ -2,8 +2,11 @@ import { PLACES, type PlaceId, placeOf } from "./places"
 
 declare global {
     interface Window {
-        /** 작업물의 글을 연다. 3D 코드 없이도 되어야 하므로 index.html에 있다. */
-        showWork(id: PlaceId): void
+        /**
+         * 작업물의 글을 연다. 3D 코드 없이도 되어야 하므로 index.html에 있다.
+         * back은 닫는 단추에 적을 말이다.
+         */
+        showWork(id: PlaceId, back?: string): void
     }
 }
 
@@ -63,7 +66,6 @@ export class Hud {
     private readonly early = need<HTMLButtonElement>("open-record")
     private readonly places = need<HTMLDialogElement>("places")
     private readonly record = need<HTMLDialogElement>("record")
-    private readonly recordClose = need("record-close")
     private readonly veil = need("veil")
     private readonly lines = new Map<PlaceId, HTMLElement>()
     private current = ""
@@ -179,10 +181,7 @@ export class Hud {
     /** 작업물의 자세한 글을 연다. 경기장 안에서 열면, 닫을 때 어디로 돌아가는지 적는다. */
     openRecord(id: PlaceId, inArena: boolean): void {
         if (this.busy) return
-        this.recordClose.textContent = inArena
-            ? "경기장으로 돌아가기"
-            : "돌아가기"
-        window.showWork(id)
+        window.showWork(id, inArena ? "경기장으로 돌아가기" : undefined)
     }
 
     /** 화면을 어둡게 덮고, 그동안 할 일을 한 뒤 다시 연다. */

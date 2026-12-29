@@ -785,6 +785,10 @@ body:has(dialog[open]) :is(.tools, .line, .audio-panel.visible) {
     grid-area: 1 / 2 / 3;
 }
 
+.beside + .note {
+    margin-top: 48px;
+}
+
 /* 화면 사진. 누르면 크게 본다. */
 .shot {
     position: relative;
