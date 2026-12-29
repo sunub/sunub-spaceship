@@ -42,6 +42,7 @@ const NAMES: Record<Side, string> = { a: "왼쪽 문", b: "오른쪽 문" }
 export class ArenaPlay {
     here = false
     done = false
+    private entered = false
     /** 카메라가 보는 점. 큰 오리까지 들어오도록 가운데보다 뒤쪽이다. */
     readonly center = new Vector3(0, 1, -1.3)
         .applyAxisAngle(Object3D.DEFAULT_UP, ARENA.turn)
@@ -110,12 +111,31 @@ export class ArenaPlay {
         return this.match.before > 0 && !this.done
     }
 
+    /** 들어와 보았지만 아직 문을 한 번도 지나지 않았는지 */
+    get untried(): boolean {
+        return this.entered && !this.match.before
+    }
+
+    /** way로 날아와 spot에 내릴 때, 덜 돌아도 되는 쪽의 문 */
+    gateAhead(spot: Vector3, way: Vector3): Vector3 {
+        const [a, b] = SIDES.map((side) =>
+            this.building.gates[side]
+                .clone()
+                .applyAxisAngle(Object3D.DEFAULT_UP, ARENA.turn)
+                .add(new Vector3(ARENA.x, 0, ARENA.z)),
+        )
+        const turn = (gate: Vector3) =>
+            gate.clone().sub(spot).setY(0).angleTo(way)
+        return turn(a) < turn(b) ? a : b
+    }
+
     /** 들어오고 나가는 것을 살핀다. */
     visit(ship: Vector3): void {
         this.read(ship)
         const away = Math.hypot(this.local.x, this.local.z)
         if (!this.here && away < IN) {
             this.here = true
+            this.entered = true
             this.match.enter()
             this.writeSigns()
             this.say(this.greeting())

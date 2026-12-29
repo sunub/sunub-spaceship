@@ -118,6 +118,8 @@ const CAT = { turn: -1.4, size: 1.35 } as const
 /** 스스로 날아갈 때의 빠르기(칸/초)와 시간의 한계 */
 const CRUISE = 46
 const CRUISE_TIME = [1.2, 3.6] as const
+/** 경기장에 내릴 때 문 쪽으로 돌기 시작하는 때(0~1). 앞으로만 가도 문을 지나게 된다. */
+const FACE_GATE = 0.72
 
 const STEER = matchMedia("(pointer: coarse)").matches
     ? "가고 싶은 쪽을 누르고 있으면 움직입니다"
@@ -134,6 +136,10 @@ const ELSEWHERE = matchMedia("(pointer: coarse)").matches
 const UNFIXED: Line = {
     text: "서버가 아직 멈춰 있습니다",
     note: `돌아가서 고치거나, ${ELSEWHERE}`,
+}
+const UNTRIED: Line = {
+    text: "경기장 문을 아직 지나지 않았습니다",
+    note: `돌아가서 문을 지나 보거나, ${ELSEWHERE}`,
 }
 const UNFINISHED: Line = {
     text: "경기장에 아직 볼 것이 남았습니다",
@@ -200,6 +206,8 @@ interface Cruise {
     curve: CatmullRomCurve3
     time: number
     length: number
+    /** 내리면서 바라볼 곳. 없으면 날아온 쪽을 그대로 본다. */
+    face: Vector3 | null
 }
 
 export interface World {
@@ -585,6 +593,7 @@ export class Field implements IGameObject {
 
     private get leftover(): Line | null {
         if (this.play.down) return UNFIXED
+        if (this.play.untried) return UNTRIED
         return this.play.begun ? UNFINISHED : null
     }
 
@@ -694,12 +703,12 @@ export class Field implements IGameObject {
     /** 바다를 건너는 차례를 넘긴다. 화면을 끊지 않고 빠르게 날아간다. */
     private skip(): void {
         this.run(this.guide.skip(this.now))
-        this.travel(this.wayTo("shore"))
+        this.travel("shore")
     }
 
     private jump(id: PlaceId): void {
         this.run(this.guide.skip(this.now))
-        this.travel(this.wayTo(id))
+        this.travel(id)
     }
 
     private wayTo(to: Target): Vector3[] {
@@ -713,17 +722,18 @@ export class Field implements IGameObject {
         return [new Vector3(start[0], 0, start[1]), ...way]
     }
 
-    private travel(points: Vector3[]): void {
+    private travel(to: Target): void {
+        const points = this.wayTo(to)
         const last = points[points.length - 1]
         const before = points[points.length - 2]
+        const way = last.clone().sub(before).setY(0)
+        const face = to === "arena" ? this.play.gateAhead(last, way) : null
+        const toward = face ?? last.clone().add(way)
         if (STILL) {
             void this.hud.cover(() => {
                 this.depart()
                 this.land()
-                this.settle(
-                    [last.x, last.z],
-                    [2 * last.x - before.x, 2 * last.z - before.z],
-                )
+                this.settle([last.x, last.z], [toward.x, toward.z])
                 this.read()
                 this.play.place(this.ship)
             })
@@ -736,6 +746,7 @@ export class Field implements IGameObject {
             curve,
             time: 0,
             length: MathUtils.clamp(time, ...CRUISE_TIME),
+            face,
         }
     }
 
@@ -755,6 +766,10 @@ export class Field implements IGameObject {
         const eased = t * t * (3 - 2 * t)
         const spot = cruise.curve.getPointAt(eased)
         const way = cruise.curve.getTangentAt(eased)
+        if (cruise.face) {
+            const gate = cruise.face.clone().sub(spot).setY(0).normalize()
+            way.lerp(gate, MathUtils.smoothstep(eased, FACE_GATE, 1))
+        }
         this.settle([spot.x, spot.z], [spot.x + way.x, spot.z + way.z])
         if (t === 1) this.cruise = null
     }

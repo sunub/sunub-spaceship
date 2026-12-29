@@ -43,9 +43,12 @@ export class Match {
         return 1 / this.share(side)
     }
 
-    /** 쓰던 연결을 놓는다. 고치기 전에는 끊기지 않고 그 자리에 남는다. */
+    /**
+     * 쓰던 연결을 놓는다. 고치기 전에는 끊기지 않고 그 자리에 남는다.
+     * 문을 지나기 전에 드나든 것은 남기지 않는다. 쌓이는 까닭을 보기도 전에 서버가 멈춘다.
+     */
     leave(): void {
-        if (this.tidy) {
+        if (this.tidy || !this.before) {
             this.links = this.links.filter((link) => !link.live)
         }
         for (const link of this.links) link.live = false
