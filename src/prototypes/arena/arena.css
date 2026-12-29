@@ -1,5 +1,5 @@
 /*
- * 시작 화면(title.css, button.css)의 말씨를 잇는다: 로마자 이름은 넓게 띄운 Cinzel,
+ * 시작 화면(title.css, button.css)의 말씨를 잇는다: 이름과 제목은 로마자 Cinzel과 한글 본명조,
  * 가장 중요한 단추는 ENTER의 남보라, 나머지는 밤빛 알약. 번지는 빛은 3D에만 둔다.
  */
 
@@ -10,14 +10,6 @@
     src: url("/fonts/Pretendard-Strong.arena.woff2") format("woff2");
 }
 
-@font-face {
-    font-family: "Pretendard";
-    font-weight: 600 700;
-    font-display: swap;
-    src: url("/fonts/Pretendard-Strong.works.woff2") format("woff2");
-    unicode-range: U+BD05, U+C574, U+C5FD, U+C600, U+C74D;
-}
-
 /* 작업물의 글에만 나오는 글자. 창을 열 때 받는다. */
 @font-face {
     font-family: "Pretendard";
@@ -26,6 +18,23 @@
     src: url("/fonts/Pretendard-Regular.works.woff2") format("woff2");
     unicode-range:
         U+3148, U+AC81, U+ACA0, U+AD6D, U+AE09, U+AFE8, U+B0AF, U+B0C4, U+B0C5, U+B0C8, U+B144, U+B2ED, U+B2F5, U+B428, U+B701, U+B72C, U+B7A8, U+B8CC, U+BC2D, U+BC45, U+BCA0, U+BCC0, U+BD05, U+C1A1, U+C220, U+C4F8, U+C561, U+C571, U+C574, U+C57D, U+C600, U+C635, U+C65C, U+C74D, U+C90D, U+C99D, U+C9C8, U+CC0D, U+CEF4, U+CF30, U+D0B9, U+D305, U+D398, U+D3F0, U+D4E8, U+D589, U+D658, U+D669, U+D68C, U+D734;
+}
+
+/* 이름과 제목에 쓰는 글자만 담은 본명조. 아래 파일은 작업물의 글을 열 때 받는다. */
+@font-face {
+    font-family: "Noto Serif KR";
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("/fonts/NotoSerifKR.arena.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Noto Serif KR";
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("/fonts/NotoSerifKR.works.woff2") format("woff2");
+    unicode-range:
+        U+3148, U+AC04, U+AC11, U+AC70, U+AC74, U+AC81, U+AC8C, U+ACAA, U+ACC4, U+ACF5, U+ACFC, U+AD00, U+AD6C, U+AD6D, U+AE00, U+AE08, U+AE09, U+B01D, U+B05D, U+B0A9, U+B108, U+B123, U+B144, U+B204, U+B20C, U+B298, U+B2E8, U+B2F9, U+B358, U+B370, U+B378, U+B3D9, U+B41C, U+B454, U+B4A4, U+B4E4, U+B534, U+B54C, U+B5A8, U+B72C, U+B78C, U+B798, U+B824, U+B974, U+B984, U+B985, U+B9BC, U+B9BD, U+B9C1, U+B9E1, U+BA3C, U+BA54, U+BA70, U+BAA9, U+BB34, U+BB3C, U+BBF8, U+BC1B, U+BC1C, U+BC2D, U+BC30, U+BCA0, U+BCC0, U+BCCD, U+BCF8, U+BD05, U+BD80, U+C0B0, U+C0B4, U+C0C1, U+C120, U+C220, U+C2B9, U+C2E0, U+C368, U+C4F4, U+C548, U+C555, U+C55E, U+C574, U+C57C, U+C57D, U+C591, U+C5C5, U+C5FD, U+C600, U+C605, U+C608, U+C628, U+C62C, U+C635, U+C640, U+C65C, U+C6A9, U+C6C0, U+C6CC, U+C6D4, U+C704, U+C728, U+C74C, U+C74D, U+C758, U+C77C, U+C77D, U+C784, U+C801, U+C808, U+C811, U+C815, U+C870, U+C885, U+C8FC, U+C900, U+C904, U+C90D, U+C99D, U+C9C4, U+C9D1, U+CC29, U+CC3E, U+CC44, U+CC98, U+CCAB, U+CCAD, U+CCE4, U+CD5C, U+CD94, U+CD95, U+CE21, U+CE60, U+CE74, U+CF1C, U+CF30, U+D06C, U+D07C, U+D0C0, U+D0DC, U+D130, U+D305, U+D30C, U+D310, U+D398, U+D3B8, U+D3EC, U+D3F0, U+D3F4, U+D45C, U+D480, U+D488, U+D55C, U+D560, U+D569, U+D574, U+D589, U+D5D8, U+D658, U+D669, U+D734, U+D750;
 }
 
 :root {
@@ -49,7 +58,7 @@
     --font:
         "Pretendard", "Pretendard Full", "Pretendard Fallback", system-ui,
         sans-serif;
-    --logo: "Cinzel", serif;
+    --logo: "Cinzel", "Noto Serif KR", "AppleMyungjo", "Batang", serif;
     /* 글자 크기는 역할로 고른다: 창의 제목, 안내 문구, 목록의 이름, 소개, 본문, 사진 설명, 키 */
     --t-head: clamp(36px, 4.2vw, 52px);
     --t-say: clamp(24px, 2.4vw, 34px);
@@ -98,11 +107,16 @@ body {
     display: none;
 }
 
-/* ---------- 이름 ---------- */
+/* ---------- 이름과 제목 ---------- */
+
+:is(#line-text, #goal-name),
+:is(.places, .record) :is(h2, h3, .about, .reason),
+:is(.next, .index) b {
+    font-family: var(--logo);
+}
 
 /* 넓은 자간은 마지막 글자 뒤에도 붙으므로, 앞에도 같은 만큼 띄워 가운데를 맞춘다. */
 :is(#line-text, #goal-name, .places h2, .places h3, .record h2):lang(en) {
-    font-family: var(--logo);
     font-weight: 400;
     letter-spacing: var(--wide, 0.1em);
 }
@@ -117,9 +131,9 @@ body {
     gap: 10px;
     border-radius: 9999px;
     color: var(--ink);
-    font: inherit;
-    font-weight: 600;
-    line-height: 1;
+    font: 600 var(--t-small) / 1 var(--logo);
+    /* Cinzel은 style.css에 한 굵기로 올라 있어, 섞인 로마자의 굵기는 여기서 맞춘다. */
+    font-variation-settings: "wght" 600;
     text-decoration: none;
     text-shadow: none;
     white-space: nowrap;
@@ -132,7 +146,6 @@ body {
     padding: 0 20px;
     border: 1px solid var(--rule-strong);
     background: var(--glass);
-    font-size: var(--t-small);
     letter-spacing: 0.02em;
     transition:
         border-color 0.2s,
@@ -239,7 +252,7 @@ body {
 .goal-sign {
     margin: 0;
     color: var(--ink);
-    font-family: "Cinzel", var(--font);
+    font-family: var(--logo);
     font-size: var(--t-item);
     font-weight: 600;
     letter-spacing: 0.08em;
@@ -296,8 +309,9 @@ body {
 
 #line-text {
     font-size: var(--t-say);
+    /* 밝은 바닥과 나무 위에서 한글의 가는 가로획이 묻히지 않게 한 단계 굵게 한다. */
+    font-weight: 500;
     line-height: 1.35;
-    letter-spacing: -0.025em;
     text-wrap: balance;
 }
 
@@ -387,7 +401,7 @@ body:has(dialog[open]) :is(.tools, .line, .audio-panel.visible) {
     border: 1px solid var(--rule-strong);
     border-radius: 9999px;
     background: var(--glass);
-    font-family: "Cinzel", var(--font);
+    font-family: var(--logo);
     font-size: var(--t-body);
     font-weight: 600;
     line-height: 1.4;
@@ -546,7 +560,6 @@ body:has(dialog[open]) :is(.tools, .line, .audio-panel.visible) {
     margin-top: 28px;
     font-size: var(--t-say);
     line-height: 1.35;
-    letter-spacing: -0.025em;
     text-wrap: balance;
 }
 
@@ -566,7 +579,6 @@ body:has(dialog[open]) :is(.tools, .line, .audio-panel.visible) {
 .failed h2 {
     font-size: var(--t-item);
     line-height: 1.4;
-    letter-spacing: -0.02em;
 }
 
 /* ---------- 작업물의 글 ---------- */
@@ -676,9 +688,13 @@ body:has(dialog[open]) :is(.tools, .line, .audio-panel.visible) {
     margin-top: 80px;
     font-size: 26px;
     font-weight: 600;
+    font-variation-settings: "wght" 600;
     line-height: 1.4;
-    letter-spacing: -0.025em;
     text-wrap: balance;
+}
+
+.record h3:lang(en) {
+    letter-spacing: 0.06em;
 }
 
 .record h3 + p {
@@ -913,14 +929,11 @@ body:has(dialog[open]) :is(.tools, .line, .audio-panel.visible) {
 
 :is(.next, .index) b {
     font-size: var(--t-item);
-    font-weight: 600;
+    font-weight: 400;
     line-height: 1.4;
-    letter-spacing: -0.02em;
 }
 
 :is(.next, .index) b:lang(en) {
-    font-family: var(--logo);
-    font-weight: 400;
     letter-spacing: 0.06em;
 }
 
@@ -1194,6 +1207,19 @@ body:has(dialog[open]) :is(.tools, .line, .audio-panel.visible) {
 @media (max-width: 370px) {
     .goal span {
         display: none;
+    }
+
+    .goal b {
+        font-size: var(--t-small);
+    }
+
+    /* 단추 세 개가 한 줄에 들어가게 한다. */
+    .places li div {
+        gap: 6px;
+    }
+
+    .places li .quiet {
+        padding: 0 11px;
     }
 }
 
